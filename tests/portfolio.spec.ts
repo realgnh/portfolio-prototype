@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { experience } from '../src/content/experience'
 import { hobbyProjects } from '../src/content/hobbyProjects'
 import { formatDuration, formatMonth, formatRange } from '../src/lib/dates'
+import { getMoonPhase } from '../src/lib/moonPhase'
 import { differenceFrom, greetingFor } from '../src/lib/timeGreeting'
 import { easterEgg } from '../src/content/easterEggs'
 import { milestones } from '../src/content/milestones'
@@ -916,4 +917,40 @@ test('page titles have no sub-captions underneath', async ({ page }) => {
   await expect(page.getByText('Email is the fastest way')).toHaveCount(0)
   await page.goto('/work')
   await expect(page.getByText('filterable by area')).toHaveCount(0)
+})
+
+test('cosmic backdrop renders full-viewport canvas, respects motion toggle and never widens the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  const canvas = page.locator('canvas.cosmic-backdrop')
+  await expect(canvas).toHaveAttribute('aria-hidden', 'true')
+  const box = (await canvas.boundingBox())!
+  expect(box.width).toBe(1280)
+  expect(box.height).toBe(800)
+  await expect(page.locator('.hero-orbits')).toBeVisible()
+  expect(await page.locator('html').evaluate(el => el.scrollWidth)).toBe(1280)
+
+  await page.getByRole('button', { name: sections.motion.label }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  expect(await page.locator('html').evaluate(el => el.scrollWidth)).toBe(1280)
+})
+
+test('moon phase calculation matches known lunar dates and shows on Contact', async ({ page }) => {
+  const newMoon = getMoonPhase(new Date('2000-01-06T18:14:00Z'))
+  expect(newMoon.name).toBe('New Moon')
+  expect(newMoon.illumination).toBe(0)
+
+  const firstQuarter = getMoonPhase(new Date(Date.UTC(2000, 0, 6, 18, 14, 0) + (29.53058867 / 4) * 86_400_000))
+  expect(firstQuarter.name).toBe('First Quarter')
+  expect(firstQuarter.illumination).toBe(50)
+
+  const fullMoon = getMoonPhase(new Date(Date.UTC(2000, 0, 6, 18, 14, 0) + (29.53058867 / 2) * 86_400_000))
+  expect(fullMoon.name).toBe('Full Moon')
+  expect(fullMoon.illumination).toBe(100)
+
+  await page.goto('/contact')
+  const lunar = page.locator('.lunar-phase')
+  await expect(lunar).toBeVisible()
+  await expect(lunar).toContainText(/%$/)
+  await expect(lunar.locator('svg.moon-disc')).toBeVisible()
 })

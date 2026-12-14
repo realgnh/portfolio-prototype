@@ -5,6 +5,7 @@ import { Metadata } from '../components/ui/Metadata'
 import { pages } from '../content/navigation'
 import { profile } from '../content/profile'
 import { sections } from '../content/sections'
+import { getMoonPhase, moonLitShape } from '../lib/moonPhase'
 import { differenceFrom, greetingFor } from '../lib/timeGreeting'
 import { useCopyEmail } from '../lib/useCopyEmail'
 import { newTab } from '../lib/links'
@@ -17,6 +18,8 @@ export function Contact() {
   const copy = sections.contact
   const copyEmail = useCopyEmail()
   const [now, setNow] = useState(() => new Date())
+  const moon = getMoonPhase(now)
+  const lit = moonLitShape(moon.phase)
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000)
@@ -45,6 +48,14 @@ export function Contact() {
             <h2 id="contact-time" className="eyebrow">{copy.localTime}</h2>
             <p className="local-time"><time dateTime={now.toISOString()}>{formatTime(now)}</time></p>
             <p className="muted">{profile.location}</p>
+            <p className="lunar-phase mono-meta" aria-label={`Moon phase: ${moon.name}, ${moon.illumination}% illuminated`}>
+              <svg className="moon-disc" viewBox="0 0 16 16" aria-hidden="true">
+                <circle className="moon-disc-shadow" cx="8" cy="8" r="6" />
+                {lit.kind === 'full' && <circle className="moon-disc-lit" cx="8" cy="8" r="6" />}
+                {lit.kind === 'path' && <path className="moon-disc-lit" d={lit.d} />}
+              </svg>
+              <span>{moon.name} · {moon.illumination}%</span>
+            </p>
             <p className="time-greeting">
               <strong>{greetingFor(now.getHours())}</strong> {differenceFrom(profile.timeZone, now)}
             </p>

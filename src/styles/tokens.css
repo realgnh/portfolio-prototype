@@ -1,7 +1,7 @@
 /*
  * DESIGN TOKENS — colours, fonts and spacing for the whole site.
- * Palette: off-white paper, near-black ink and one bold accent (signal orange).
- * Light theme first; the dark theme overrides the same names below.
+ * Light theme ("Celestial Star-Chart") first; dark theme ("Deep Space Cosmos") overrides below.
+ * Core surface/text/accent/band tokens remain opaque hex colors for crisp readability & WCAG AA contrast.
  */
 :root {
   color-scheme: light;
@@ -9,30 +9,37 @@
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
 
-  /* Surfaces and text */
-  --bg: #f6f4ef;          /* paper */
-  --surface: #fbfaf7;     /* cards on paper */
-  --sunken: #ece9e2;      /* placeholders, wells */
-  --text: #121212;        /* ink */
-  --text-muted: #5c5a55;
-  --line: #dcd8cf;
+  /* Surfaces and text (Celestial Star-Chart) */
+  --bg: #f5f4f0;          /* warm observatory paper */
+  --surface: #fbfbf9;     /* elevated cards */
+  --sunken: #eae8e2;      /* placeholders, wells */
+  --text: #101218;        /* deep space ink */
+  --text-muted: #525663;
+  --line: #d8d7d0;
 
-  /* The accent. --accent-fill is the true signal orange for big shapes and fills;
-     --accent is a deeper orange that stays readable as small text on paper. */
+  /* The accent. --accent-fill is signal orange for big shapes and fills;
+     --accent is a deeper burnt solar orange readable as small text on paper. */
   --accent-fill: #ff5b1f;
-  --accent: #b9400f;
-  --accent-soft: #ffe3d6;
-  --on-accent: #121212;   /* text on an orange fill */
+  --accent: #b83d0d;
+  --accent-soft: #ffe5d8;
+  --on-accent: #101218;   /* text on an orange fill */
 
-  /* Black bands (alternating sections) */
-  --band: #121212;
-  --band-text: #f3f1ec;
-  --band-muted: #a9a59c;
-  --band-line: #2c2b29;
+  /* Night-sky obsidian bands (alternating sections) */
+  --band: #090b10;
+  --band-text: #f2f4f8;
+  --band-muted: #9aa3b2;
+  --band-line: #1f2430;
+  --band-surface: #11141e;
+  --band-glass: color-mix(in srgb, var(--band) 94%, transparent);
 
-  --button: #121212;
-  --button-text: #f6f4ef;
-  --shadow: 0 1px 2px #1212120d, 0 10px 28px #12121214;
+  /* Cosmic starlight & glass surfaces */
+  --starlight: #c8d2e6;
+  --starlight-glow: rgba(16, 18, 24, 0.12);
+  --surface-glass: color-mix(in srgb, var(--surface) 84%, transparent);
+
+  --button: #101218;
+  --button-text: #f5f4f0;
+  --shadow: 0 1px 2px #0a0c120f, 0 12px 32px #0a0c121a;
 
   /* Legacy "tone" names now map to neutral surfaces, so older components stay calm. */
   --tone-butter: var(--sunken); --tone-butter-ink: var(--text);
@@ -50,19 +57,26 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f0f0f;
-  --surface: #171716;
-  --sunken: #1f1f1d;
-  --text: #f3f1ec;
-  --text-muted: #a9a59c;
-  --line: #2c2b29;
-  --accent: #ff7a45;
-  --accent-soft: #3a1d10;
-  --band: #1b1b1a;
-  --band-text: #f3f1ec;
-  --band-muted: #a9a59c;
-  --band-line: #33322f;
-  --button: #f3f1ec;
-  --button-text: #121212;
-  --shadow: 0 1px 2px #0006, 0 10px 28px #0005;
+  --bg: #06070a;
+  --surface: #0e1118;
+  --sunken: #151923;
+  --text: #eef1f7;
+  --text-muted: #98a1b2;
+  --line: #222735;
+  --accent: #ff7e47;
+  --accent-soft: #2e170e;
+  --band: #0a0d14;
+  --band-text: #eef1f7;
+  --band-muted: #98a1b2;
+  --band-line: #202634;
+  --band-surface: #10141e;
+  --band-glass: color-mix(in srgb, #0d111b 74%, transparent);
+
+  --starlight: #dce4f5;
+  --starlight-glow: rgba(220, 228, 245, 0.24);
+  --surface-glass: color-mix(in srgb, var(--surface) 76%, transparent);
+
+  --button: #eef1f7;
+  --button-text: #080a0f;
+  --shadow: 0 1px 2px #00000080, 0 14px 40px #0000008c, 0 0 0 1px #dce4f50a;
 }

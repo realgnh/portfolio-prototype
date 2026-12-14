@@ -44,7 +44,11 @@ let pendingTheme: Theme | null = null
 export function setTheme(next: Theme, origin?: { x: number; y: number }) {
   const root = document.documentElement
   save(keys.theme, next)
-  const apply = () => { root.dataset.theme = next; emit() }
+  const apply = () => {
+    root.dataset.theme = next
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#06070a' : '#f5f4f0')
+    emit()
+  }
   // Finish any switch that's still running before starting a new one.
   activeTransition?.skipTransition()
   if (!document.startViewTransition || !motionAllowed()) { pendingTheme = null; return apply() }

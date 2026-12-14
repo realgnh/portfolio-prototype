@@ -37,7 +37,7 @@
 .metrics dd { color: var(--accent); }
 .metrics dt { font: 500 0.78rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 
-.summary-card { display: grid; gap: 0.6rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.summary-card { display: grid; gap: 0.6rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-glass); backdrop-filter: blur(10px); }
 .summary-card h2, .story h2, .faq h2, .resume-section > h2 { font-size: 1.25rem; letter-spacing: -0.02em; }
 .summary-card p { font-size: clamp(1.15rem, 2.5vw, 1.4rem); font-weight: 500; line-height: 1.45; }
 
@@ -57,7 +57,7 @@
 .faq details p { max-width: 60ch; padding-bottom: 1rem; }
 
 .pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.pager a { display: grid; gap: 0.25rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); text-decoration: none; transition: transform 200ms var(--ease), box-shadow 200ms; }
+.pager a { display: grid; gap: 0.25rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-glass); backdrop-filter: blur(10px); text-decoration: none; transition: transform 200ms var(--ease), box-shadow 200ms; }
 .pager a:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 .pager a[rel="next"] { text-align: right; }
 .pager strong { font-size: 1.15rem; letter-spacing: -0.02em; }
@@ -71,8 +71,8 @@
 .skill-table > div { display: grid; grid-template-columns: 10rem 1fr; gap: 0.5rem 1rem; align-items: center; }
 
 .contact-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; }
-.contact-card { display: grid; align-content: start; gap: 0.75rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tone, var(--surface)); }
-.contact-card[data-tone] { border-color: var(--band); background: var(--band); color: var(--band-text); }
+.contact-card { display: grid; align-content: start; gap: 0.75rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-glass); backdrop-filter: blur(10px); }
+.contact-card[data-tone] { border-color: var(--band-line); background: color-mix(in srgb, var(--band) 88%, transparent); backdrop-filter: blur(12px); color: var(--band-text); box-shadow: var(--shadow), inset 0 1px 0 #dce4f512; }
 .contact-card[data-tone] .eyebrow, .contact-card[data-tone] .muted { color: var(--band-muted); }
 .contact-card[data-tone] .local-time { color: var(--accent-fill); }
 .contact-card-main { grid-column: 1 / -1; }
@@ -124,15 +124,18 @@
   position: relative; z-index: 1; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; overflow: hidden;
   border: 2px solid var(--line); border-radius: 999px; background: var(--surface);
   font-size: 0.8rem; font-weight: 700; color: var(--text-muted);
-  transition: border-color 400ms, background-color 400ms, color 400ms, transform 400ms var(--ease);
+  transition: border-color 400ms, background-color 400ms, color 400ms, box-shadow 400ms, transform 400ms var(--ease);
 }
 .timeline-dot img { width: 100%; height: 100%; object-fit: contain; }
 .timeline-item[data-kind="milestone"] .timeline-dot { font-size: 0.95rem; }
-.timeline-item[data-reached] .timeline-dot { border-color: var(--accent); color: var(--text); transform: scale(1.08); }
+.timeline-item[data-reached] .timeline-dot {
+  border-color: var(--accent); color: var(--text); transform: scale(1.08);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-fill) 16%, transparent), 0 0 14px color-mix(in srgb, var(--accent-fill) 32%, transparent);
+}
 .timeline-item[data-reached] .timeline-dot { background: var(--surface); }
 .timeline-item[data-kind="project"] .timeline-dot, .timeline-item[data-kind="milestone"] .timeline-dot { color: var(--accent); }
 .timeline-card {
-  display: grid; gap: 0.35rem; padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  display: grid; gap: 0.35rem; padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-glass); backdrop-filter: blur(10px);
   opacity: 0.55; transform: translateX(8px); transition: opacity 500ms var(--ease), transform 500ms var(--ease), box-shadow 300ms;
 }
 .timeline-item[data-reached] .timeline-card { opacity: 1; transform: none; }
@@ -167,7 +170,7 @@
 /* ---------- 404 page jump game (JumpGame.tsx) ---------- */
 .jump-stage {
   position: relative; inset: auto; z-index: auto; display: grid; place-items: stretch; gap: 0.5rem; padding: 1.5rem 1.5rem 1rem;
-  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; user-select: none;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-glass); backdrop-filter: blur(10px); cursor: pointer; user-select: none;
 }
 .jump-track { height: 4.5rem; padding-top: 0; margin-inline: 0; overflow: hidden; }
 .jump-track .jump-lane { top: auto; bottom: 0.5rem; height: 0.8rem; }

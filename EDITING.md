@@ -42,7 +42,10 @@ Everything you'd normally change is text in **`src/content/`**. You rarely need 
 
 | I want to change… | Edit this |
 |---|---|
-| Colours (paper, ink, signal orange), fonts, corner radius, page width | `src/styles/tokens.css` (dark theme values are in the same file) |
+| Colours (Deep Space dark, Celestial Star-Chart light, signal orange), fonts, corner radius, page width | `src/styles/tokens.css` (dark theme values are in the same file) |
+| Cosmic backdrop (starfield, spiral galaxy, shaded planets, orbiting moon) | `src/components/layout/CosmicBackdrop.tsx` |
+| Cosmic backdrop layering, hero orbital diagram, Cairo moon phase styles | `src/styles/cosmos.css` |
+| Live moon phase calculation for Contact | `src/lib/moonPhase.ts` |
 | Buttons, chips, picture placeholders | `src/styles/ui.css` |
 | Header, menu, footer, Quick search, toast, loading screen, page progress bar | `src/styles/layout.css` |
 | Hero, bubbles (and their wandering paths), experience rows, project cards, Selected work band, Skills, About, orange Contact band | `src/styles/home.css` |
@@ -77,15 +80,15 @@ src/
   demos/       ← interactive project demos (registered in demos/index.ts)
   components/
     ui/        ← small reusable pieces: Button, Tags, OnionText, ImageSlot, BrandIcon, SectionHeading, Metadata, JumpGame
-    layout/    ← frame around every page: Layout, Header, Footer, ThemeToggle, MotionToggle,
+    layout/    ← frame around every page: Layout, Header, Footer, ThemeToggle, MotionToggle, CosmicBackdrop,
                  CommandMenu (Quick search), LoadingScreen, ScrollRuler, SceneSlate, EasterEgg, ShortcutsHelp
     chat/      ← Ask my portfolio: ChatLauncher (button) and AskPortfolio (panel, loaded on demand)
     sections/  ← bigger blocks used on pages: Hero, SkillBubbles, About, ExperienceList, ProjectCard,
                  ProjectMedia, SelectedWork, SkillsGrid, ContactBand, Timeline, GitHubActivity
   lib/         ← behaviour helpers: preferences (theme + animations), dates, timeline, reveal,
-                 timeGreeting, easterEgg, smoothScroll, github, knowledge, localAnswer,
+                 timeGreeting, moonPhase, easterEgg, smoothScroll, github, knowledge, localAnswer,
                  useShortcuts, toast, copy-email
-  styles/      ← CSS, split as in the table above
+  styles/      ← CSS, split as in the table above (including cosmos.css)
   main.tsx     ← fonts, CSS imports and the list of routes (URLs)
 functions/
   api/ask.ts                   ← Cloudflare Pages Function behind "Ask my portfolio" (Workers AI)

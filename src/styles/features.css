@@ -30,7 +30,7 @@ kbd {
 .chat-panel {
   position: fixed; z-index: 35; left: clamp(0.75rem, 3vw, 1.75rem); bottom: clamp(0.75rem, 3vw, 1.75rem);
   display: grid; grid-template-rows: auto 1fr auto auto; width: min(24rem, calc(100vw - 1.5rem)); height: min(32rem, calc(100vh - 6rem));
-  overflow: hidden; overscroll-behavior: contain; touch-action: pan-y; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  overflow: hidden; overscroll-behavior: contain; touch-action: pan-y; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-glass); backdrop-filter: blur(14px);
   box-shadow: 0 24px 60px #00000033; animation: pop-in 220ms var(--ease);
 }
 .chat-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0.75rem 0.75rem 1.1rem; border-bottom: 1px solid var(--line); }
@@ -62,7 +62,7 @@ kbd {
 /* ---------- Keyboard shortcuts cheat sheet ---------- */
 .shortcuts-help {
   width: min(100%, 30rem); max-height: 80vh; overflow-y: auto; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--line);
-  border-radius: var(--radius); background: var(--surface); box-shadow: 0 24px 60px #0003; animation: pop-in 180ms var(--ease);
+  border-radius: var(--radius); background: var(--surface-glass); backdrop-filter: blur(14px); box-shadow: 0 24px 60px #0003; animation: pop-in 180ms var(--ease);
 }
 .shortcuts-help header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
 .shortcuts-help h2 { font-size: 1.4rem; }
@@ -82,7 +82,7 @@ kbd {
 .github-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .github-calendar-card { grid-column: 1 / -1; }
 .github-side { display: grid; gap: 1rem; }
-.github-card { display: grid; align-content: start; gap: 0.9rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.github-card { display: grid; align-content: start; gap: 0.9rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-glass); backdrop-filter: blur(10px); }
 .github-card > h3 { font-size: 1.15rem; }
 .github-profile { grid-template-columns: auto 1fr; align-items: center; }
 .github-profile img { width: 3rem; height: 3rem; border-radius: 999px; }
@@ -203,7 +203,7 @@ kbd {
 /* ---------- Project demos (src/demos) ---------- */
 .demo-section { display: grid; gap: 0.6rem; }
 .demo-section h2 { font-size: 1.25rem; }
-.demo { display: grid; gap: 1rem; margin-top: 0.4rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.demo { display: grid; gap: 1rem; margin-top: 0.4rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-glass); backdrop-filter: blur(10px); }
 .demo-loading { min-height: 18rem; }
 .demo-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .demo-stage { display: grid; gap: 1rem; justify-items: center; padding: 1.5rem 1rem; border-radius: calc(var(--radius) - 0.25rem); background: var(--tone-peach); }

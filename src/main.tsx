@@ -11,6 +11,7 @@ import '@fontsource/ibm-plex-mono/latin-500.css'
 // Styles: tokens first (colours, fonts), then base, then each area.
 import './styles/tokens.css'
 import './styles/base.css'
+import './styles/cosmos.css'
 import './styles/ui.css'
 import './styles/layout.css'
 import './styles/ruler.css'

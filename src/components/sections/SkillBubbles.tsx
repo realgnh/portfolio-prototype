@@ -69,10 +69,16 @@ export function SkillBubbles() {
       })
     }
     hero.addEventListener('pointermove', onMove)
-    // Pause the wandering while the hero is off-screen.
+    // Pause the wandering and orbital rings while the hero is off-screen.
+    const stage = element.parentElement
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) delete element.dataset.paused
-      else element.dataset.paused = ''
+      if (entry.isIntersecting) {
+        delete element.dataset.paused
+        if (stage) delete stage.dataset.paused
+      } else {
+        element.dataset.paused = ''
+        if (stage) stage.dataset.paused = ''
+      }
     })
     observer.observe(hero)
     return () => { hero.removeEventListener('pointermove', onMove); cancelAnimationFrame(frame); observer.disconnect() }

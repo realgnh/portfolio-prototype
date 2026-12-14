@@ -10,6 +10,7 @@ import { ToastProvider } from '../../lib/toast'
 import { useShortcuts } from '../../lib/useShortcuts'
 import { ChatLauncher } from '../chat/ChatLauncher'
 import { CommandMenu } from './CommandMenu'
+import { CosmicBackdrop } from './CosmicBackdrop'
 import { EasterEgg } from './EasterEgg'
 import { Footer } from './Footer'
 import { Header } from './Header'
@@ -83,6 +84,7 @@ export function Layout() {
 
   return (
     <ToastProvider>
+      <CosmicBackdrop />
       <LoadingScreen />
       <SceneSlate />
       <ScrollRuler />
