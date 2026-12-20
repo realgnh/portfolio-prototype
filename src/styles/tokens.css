@@ -30,16 +30,16 @@
   --band-muted: #9aa3b2;
   --band-line: #1f2430;
   --band-surface: #11141e;
-  --band-glass: color-mix(in srgb, var(--band) 94%, transparent);
+  --band-glass: color-mix(in srgb, var(--band) 95%, transparent);
 
   /* Cosmic starlight & glass surfaces */
   --starlight: #c8d2e6;
-  --starlight-glow: rgba(16, 18, 24, 0.12);
-  --surface-glass: color-mix(in srgb, var(--surface) 84%, transparent);
+  --starlight-glow: rgba(16, 18, 24, 0.1);
+  --surface-glass: color-mix(in srgb, var(--surface) 88%, transparent);
 
   --button: #101218;
   --button-text: #f5f4f0;
-  --shadow: 0 1px 2px #0a0c120f, 0 12px 32px #0a0c121a;
+  --shadow: 0 1px 2px #0a0c120a, 0 8px 24px #0a0c120f;
 
   /* Legacy "tone" names now map to neutral surfaces, so older components stay calm. */
   --tone-butter: var(--sunken); --tone-butter-ink: var(--text);
@@ -70,13 +70,13 @@
   --band-muted: #98a1b2;
   --band-line: #202634;
   --band-surface: #10141e;
-  --band-glass: color-mix(in srgb, #0d111b 74%, transparent);
+  --band-glass: color-mix(in srgb, #0b0e16 84%, transparent);
 
   --starlight: #dce4f5;
-  --starlight-glow: rgba(220, 228, 245, 0.24);
-  --surface-glass: color-mix(in srgb, var(--surface) 76%, transparent);
+  --starlight-glow: rgba(220, 228, 245, 0.2);
+  --surface-glass: color-mix(in srgb, var(--surface) 82%, transparent);
 
   --button: #eef1f7;
   --button-text: #080a0f;
-  --shadow: 0 1px 2px #00000080, 0 14px 40px #0000008c, 0 0 0 1px #dce4f50a;
+  --shadow: 0 1px 2px #00000073, 0 12px 32px #00000080, 0 0 0 1px #dce4f50a;
 }

@@ -16,7 +16,7 @@ export function Resume() {
   const selected = projects.filter(project => copy.projectSlugs.includes(project.slug))
 
   return (
-    <article className="page shell">
+    <article className="page shell resume-page">
       <Metadata title={pages.resume.title} description={pages.resume.description} />
       <header className="page-header page-header-split">
         <div>
@@ -29,7 +29,16 @@ export function Resume() {
         <h2 id="resume-education">{copy.education}</h2>
         <ul className="plain-list education-list">
           {profile.education.map(({ program, school, start, end, expected }) => (
-            <li key={program}><h3>{program}</h3><p className="muted">{school} · {formatRange(start, end)}{expected ? ' (expected)' : ''}</p></li>
+            <li key={program} className="education-item">
+              <div>
+                <h3>{program}</h3>
+                <p className="muted">{school}</p>
+              </div>
+              <p className="experience-period">
+                <span>{formatRange(start, end)}</span>
+                {expected && <small className="muted">Expected</small>}
+              </p>
+            </li>
           ))}
         </ul>
       </section>
@@ -42,12 +51,23 @@ export function Resume() {
       <section className="resume-section" aria-labelledby="resume-projects" data-scene="Projects">
         <h2 id="resume-projects">{copy.projects}</h2>
         <ul className="plain-list">
-          {selected.map(project => (
-            <li key={project.slug}>
-              <h3><Link className="arrow-link" to={`/work/${project.slug}`}>{project.title} <span aria-hidden="true">↗</span></Link></h3>
-              <p className="muted">{project.summary}</p>
-            </li>
-          ))}
+          {selected.map(project => {
+            const [result] = project.metrics
+            return (
+              <li key={project.slug} className="resume-project-item">
+                <div>
+                  <h3><Link className="arrow-link" to={`/work/${project.slug}`}>{project.title} <span aria-hidden="true">↗</span></Link></h3>
+                  <p className="muted">{project.summary}</p>
+                </div>
+                {result && (
+                  <p className="resume-project-metric">
+                    <strong>{result.value}</strong>
+                    <span>{result.label}</span>
+                  </p>
+                )}
+              </li>
+            )
+          })}
         </ul>
       </section>
 

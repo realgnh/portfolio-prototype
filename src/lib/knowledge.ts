@@ -16,6 +16,8 @@ import { formatDuration, formatRange } from './dates'
 export type KnowledgeDoc = { title: string; text: string; link?: string; keywords: string }
 
 export function knowledgeDocs(): KnowledgeDoc[] {
+  const longest = longestRole()
+  const impactful = mostImpactfulProject()
   return [
     {
       title: `About ${profile.firstName}`,
@@ -46,14 +48,14 @@ export function knowledgeDocs(): KnowledgeDoc[] {
     },
     {
       title: 'Longest role',
-      text: (() => { const role = longestRole(); return role ? `${role.role} at ${role.company}, ${formatRange(role.start, role.end)} (${formatDuration(role.start, role.end)}).` : 'No roles listed yet.' })(),
+      text: longest ? `${longest.role} at ${longest.company}, ${formatRange(longest.start, longest.end)} (${formatDuration(longest.start, longest.end)}).` : 'No roles listed yet.',
       link: '/experience',
       keywords: 'longest long internship role duration',
     },
     {
       title: 'Most impactful project',
-      text: `${mostImpactfulProject().title}: ${mostImpactfulProject().summary} Why: ${chat.mostImpactful.why}`,
-      link: `/work/${mostImpactfulProject().slug}`,
+      text: `${impactful.title}: ${impactful.summary} Why: ${chat.mostImpactful.why}`,
+      link: `/work/${impactful.slug}`,
       keywords: 'impact impactful best biggest proudest project',
     },
     {

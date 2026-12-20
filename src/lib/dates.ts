@@ -4,8 +4,11 @@
  */
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-function parse(value: string, today = new Date()) {
-  if (value === 'present') return { year: today.getFullYear(), month: today.getMonth() + 1 }
+function parse(value: string, today?: Date) {
+  if (value === 'present') {
+    const now = today ?? new Date()
+    return { year: now.getFullYear(), month: now.getMonth() + 1 }
+  }
   const [year, month] = value.split('-').map(Number)
   return { year, month }
 }
@@ -23,9 +26,10 @@ export function formatRange(start: string, end: string) {
 }
 
 /** Number of months a role lasted, counting both the first and last month. */
-export function monthsBetween(start: string, end: string, today = new Date()) {
-  const from = parse(start, today)
-  const to = parse(end, today)
+export function monthsBetween(start: string, end: string, today?: Date) {
+  const ref = start === 'present' || end === 'present' ? (today ?? new Date()) : undefined
+  const from = parse(start, ref)
+  const to = parse(end, ref)
   return (to.year - from.year) * 12 + (to.month - from.month) + 1
 }
 
@@ -33,10 +37,8 @@ export function monthsBetween(start: string, end: string, today = new Date()) {
  * Length of a role, counting both the first and last month (like LinkedIn):
  * April–June → '3 months', June–June → '1 month', 14 months → '1 year 2 months'.
  */
-export function formatDuration(start: string, end: string, today = new Date()) {
-  const from = parse(start, today)
-  const to = parse(end, today)
-  const months = (to.year - from.year) * 12 + (to.month - from.month) + 1
+export function formatDuration(start: string, end: string, today?: Date) {
+  const months = monthsBetween(start, end, today)
   if (months < 1) return ''
   const years = Math.floor(months / 12)
   const rest = months % 12

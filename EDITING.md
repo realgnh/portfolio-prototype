@@ -4,22 +4,21 @@ Everything you'd normally change is text in **`src/content/`**. You rarely need 
 
 | I want to change… | Edit this |
 |---|---|
-| My name, initials, status chip, role chips, intro | `src/content/profile.ts` |
+| My name, initials, status line, hero roles, headline, and intro | `src/content/profile.ts` |
 | Email, social links, time zone / location (Contact page clock) | `src/content/profile.ts` |
-| The bold "About me" (statement, paragraphs, facts, photo) | `profile.about` in `src/content/profile.ts` (photo file goes in `public/images/`) |
+| "The short version" (About statement, paragraph, facts, photo) | `profile.about` in `src/content/profile.ts` (photo file goes in `public/images/`) |
 | The "Now playing / Now learning" line | `profile.now` in `src/content/profile.ts` |
 | The one-line "Currently building" under The short version | `profile.currently` in `src/content/profile.ts` |
-| Hero roles, headline and intro | `profile.roles`, `profile.headline`, `profile.intro` in `src/content/profile.ts` |
 | Hobby projects page (Roblox games, Luau systems, animation reel) | `src/content/hobbyProjects.ts`; images in `public/images/hobby/`, videos in `public/videos/hobby/` |
 | Milestones on the Experience timeline (awards, firsts…) | `src/content/milestones.ts` |
 | When a project appears on the timeline | `date` on that project in `src/content/projects.ts` |
-| Easter egg triggers, hint text and the character's message | `src/content/easterEggs.ts` |
+| Easter egg triggers, hint text, and the character's message | `src/content/easterEggs.ts` |
 | Keyboard shortcuts and the `?` cheat sheet | `src/content/shortcuts.ts` (the floating Ask and keyboard buttons are in `src/components/chat/ChatLauncher.tsx`) |
 | Where the GitHub section shows | It's on the Contact page: `<GitHubActivity />` in `src/pages/Contact.tsx` |
-| GitHub contribution chart, year picker and activity | `src/components/sections/ContributionCalendar.tsx` / `ContributionActivity.tsx`; data in `src/lib/github.ts` and `src/lib/contributions.ts` |
+| GitHub contribution chart, year picker, and activity | `src/components/sections/ContributionCalendar.tsx`, `ContributionYears.tsx`, `ContributionActivity.tsx`; data in `src/lib/github.ts` and `src/lib/contributions.ts` |
 | Your GitHub account for the activity panel | `profile.github` in `src/content/profile.ts` (uses your permanent account ID, so renames are fine) |
 | What "Ask my portfolio" knows | Nothing extra: it reads your content files |
-| Chat suggested questions, your availability and most impactful project | `src/content/chat.ts` |
+| Chat suggested questions, your availability, and most impactful project | `src/content/chat.ts` |
 | Ready-made chat answers (availability, longest role, most impactful…) | `src/lib/chatAnswers.ts` |
 | The AI model or its instructions | `functions/api/ask.ts` |
 | A project's interactive demo | Create it in `src/demos/` and register it in `src/demos/index.ts` |
@@ -32,7 +31,7 @@ Everything you'd normally change is text in **`src/content/`**. You rarely need 
 | A project screenshot | Put the file in `public/images/projects/`, then set `image: 'file.png'` in `src/content/projects.ts` |
 | A looping project video (plays on the project's page) | Put the file in `public/videos/projects/`, then set `video: 'file.mp4'` in `src/content/projects.ts` |
 | Skill bubbles (logos and names) | `src/content/skills.ts` — logos come from [simpleicons.org](https://simpleicons.org); import the `si…` name at the top |
-| Which colour goes with which area | `skillAreas` in `src/content/skills.ts` |
+| Project/skill area names and legacy surface tones | `skillAreas` in `src/content/skills.ts` |
 | Menu links and page titles / search descriptions | `src/content/navigation.ts` |
 | Button labels, section headings, small wording, loading-screen tips | `src/content/sections.ts` |
 | The résumé PDF | Replace `public/resume.pdf` |
@@ -42,20 +41,19 @@ Everything you'd normally change is text in **`src/content/`**. You rarely need 
 
 | I want to change… | Edit this |
 |---|---|
-| Colours (Deep Space dark, Celestial Star-Chart light, signal orange), fonts, corner radius, page width | `src/styles/tokens.css` (dark theme values are in the same file) |
+| Colors (Deep Space dark, Celestial Star-Chart light, signal orange), fonts, corner radius, page width | `src/styles/tokens.css` (dark theme values are in the same file) |
 | Cosmic backdrop (starfield, spiral galaxy, shaded planets, orbiting moon) | `src/components/layout/CosmicBackdrop.tsx` |
 | Cosmic backdrop layering, hero orbital diagram, Cairo moon phase styles | `src/styles/cosmos.css` |
 | Live moon phase calculation for Contact | `src/lib/moonPhase.ts` |
-| Buttons, chips, picture placeholders | `src/styles/ui.css` |
-| Header, menu, footer, Quick search, toast, loading screen, page progress bar | `src/styles/layout.css` |
+| Buttons, tags, picture placeholders | `src/styles/ui.css` |
+| Header, menu, footer, Quick search, toast, loading screen, jump game, scene-cut slate, easter egg | `src/styles/layout.css` |
 | Hero, bubbles (and their wandering paths), experience rows, project cards, Selected work band, Skills, About, orange Contact band | `src/styles/home.css` |
-| Work, project detail, Hobby projects, Experience, Résumé, Contact and 404 pages | `src/styles/pages.css` |
+| Work, project detail, Hobby projects, Experience, Résumé, Contact, and 404 pages | `src/styles/pages.css` |
 | Scroll ruler (look and size) | `src/styles/ruler.css` (`--ruler-height` at the top) |
-| Page-change slate, loader and jump game | `src/styles/layout.css` |
 | Navigating from code with the slate transition (e.g. a new Quick search action) | `sceneNavigate(to, navigate)` from `src/lib/sceneTransition.ts`; links get it automatically |
 | Which sections get a ◆ on the scroll ruler | Add `data-scene="Name"` to a section (see `src/pages/Home.tsx`) |
 | Page names on the scene-cut slate | `src/lib/sceneName.ts` |
-| Jump game speed, block spacing and jump length | Constants at the top of `src/lib/useJumpGame.ts` |
+| Jump game speed, block spacing, and jump length | Constants at the top of `src/lib/useJumpGame.ts` |
 | Page transition, light/dark transition, the animations switch | `src/styles/base.css` |
 | Where each skill bubble floats, its path and speed | `spots` at the top of `src/components/sections/SkillBubbles.tsx` |
 | Loading-screen length and bar segments (the cube's hop/roll speed is `hop`/`roll` in `layout.css`) | `DURATION` / `SEGMENTS` at the top of `src/components/layout/LoadingScreen.tsx` |
@@ -67,11 +65,11 @@ Everything you'd normally change is text in **`src/content/`**. You rarely need 
 | Smooth scrolling speed (logo, "See experience below") | `src/lib/smoothScroll.ts` |
 | Project card cursor glow | `.project-card::before` in `src/styles/home.css` |
 | Contact greeting wording ("Good evening!") | `src/lib/timeGreeting.ts` |
-| Fonts (Bricolage Grotesque headings, Inter text) | `--font-display` / `--font-sans` in `src/styles/tokens.css` and the imports in `src/main.tsx` |
-| Chat, cheat sheet, GitHub panel and demo styles | `src/styles/features.css` |
+| Fonts (Bricolage Grotesque headings, IBM Plex Sans text, IBM Plex Mono labels) | `--font-display` / `--font-sans` / `--font-mono` in `src/styles/tokens.css` and the imports in `src/main.tsx` |
+| Chat, cheat sheet, GitHub panel, and demo styles | `src/styles/features.css` |
 | The easter-egg character and brick loading cube | `src/components/layout/EasterEgg.tsx`; styles at the bottom of `src/styles/layout.css` |
 
-## How the code is organised
+## How the code is organized
 
 ```
 src/
@@ -84,21 +82,27 @@ src/
                  CommandMenu (Quick search), LoadingScreen, ScrollRuler, SceneSlate, EasterEgg, ShortcutsHelp
     chat/      ← Ask my portfolio: ChatLauncher (button) and AskPortfolio (panel, loaded on demand)
     sections/  ← bigger blocks used on pages: Hero, SkillBubbles, About, ExperienceList, ProjectCard,
-                 ProjectMedia, SelectedWork, SkillsGrid, ContactBand, Timeline, GitHubActivity
-  lib/         ← behaviour helpers: preferences (theme + animations), dates, timeline, reveal,
-                 timeGreeting, moonPhase, easterEgg, smoothScroll, github, knowledge, localAnswer,
-                 useShortcuts, toast, copy-email
+                 ProjectMedia, SelectedWork, SkillsGrid, ContactBand, Timeline, GitHubActivity,
+                 ContributionCalendar, ContributionYears, ContributionActivity
+  lib/         ← behavior helpers: preferences (theme + animations), dates, timeline, reveal,
+                 timeGreeting, moonPhase, easterEgg, smoothScroll, routes, sceneName, sceneTransition,
+                 github, contributions, knowledge, chatAnswers, localAnswer,
+                 links, toast, useCopyEmail, useJumpGame, useShortcuts
   styles/      ← CSS, split as in the table above (including cosmos.css)
-  main.tsx     ← fonts, CSS imports and the list of routes (URLs)
+  main.tsx     ← fonts, CSS imports, and the list of routes (URLs)
 functions/
   api/ask.ts                   ← Cloudflare Pages Function behind "Ask my portfolio" (Workers AI)
   api/github-contributions.ts  ← serves your GitHub contribution chart (also served by vite.config.ts in dev)
 public/
   images/projects/   ← project screenshots
   images/companies/  ← company logos
+  images/hobby/      ← hobby game screenshots
   images/            ← your photo
   videos/projects/   ← short looping project clips
+  videos/hobby/      ← animation reel and hobby clips
+  favicon.svg        ← browser-tab icon (PNG copies generated by scripts/make-icons.mjs)
   resume.pdf
+  _headers           ← Cloudflare Pages caching and security headers
 tests/portfolio.spec.ts  ← automated checks (npm test)
 ```
 

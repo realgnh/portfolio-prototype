@@ -1,6 +1,6 @@
 /**
  * EXPERIENCE — internships and jobs, newest first.
- * Shown on Home (first few), on /experience (all) and on the résumé.
+ * Shown on Home (first few), on /experience (all), and on the résumé.
  *
  * - `start` / `end`: 'YYYY-MM' (e.g. '2026-04'). Use end: 'present' for a current role.
  *   The site shows "April 2026 – June 2026" and the length ("3 months") automatically.
@@ -8,7 +8,7 @@
  *   Square images work best (at least 160×160). Leave it out for a placeholder.
  * - `highlights`: one line each; Home shows the first, the other pages show all.
  *
- * PLACEHOLDERS: replace every company, role and date below.
+ * PLACEHOLDERS: replace every company, role, and date below.
  */
 export type Experience = {
   company: string
@@ -28,10 +28,10 @@ export const experience: Experience[] = [
     start: '2025-10',
     end: 'present',
     location: 'On campus',
-    // logo: 'x-university-lab.svg',
+    // logo: 'giu-lab.svg',
     highlights: [
       'Placeholder for a research or teaching role. Say what you built or measured.',
-      'Add a second line with a concrete result, tool or paper.',
+      'Add a second line with a concrete result, tool, or paper.',
     ],
   },
   {

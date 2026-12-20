@@ -2,9 +2,8 @@ import { siDocker, siFastapi, siLuau, siOpenjdk, siPostgresql, siPython, siPytor
 import type { SimpleIcon } from 'simple-icons'
 
 /**
- * SKILL AREAS — each area has a pastel "tone" reused on chips, skill bubbles,
- * project cards and placeholders. Tones are defined in src/styles/tokens.css
- * as --tone-<name> (background) and --tone-<name>-ink (text on it).
+ * SKILL AREAS — group labels for Skills and /work filters. Legacy "tone" names
+ * map to neutral surface tokens in src/styles/tokens.css (--tone-<name> and --tone-<name>-ink).
  */
 export const skillAreas = {
   languages: { label: 'Languages', tone: 'butter' },
@@ -15,7 +14,7 @@ export const skillAreas = {
 } as const
 
 export type Area = keyof typeof skillAreas
-/** Every pastel colour available (see src/styles/tokens.css). */
+/** Available surface tone names (see src/styles/tokens.css). */
 export type Tone = 'butter' | 'peach' | 'mint' | 'lilac' | 'sky' | 'rose'
 
 /**

@@ -3,11 +3,23 @@
  * plus how far ahead or behind your time zone (profile.timeZone) is.
  */
 
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+function getFormatter(timeZone: string | undefined) {
+  const key = timeZone ?? ''
+  let formatter = formatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    })
+    formatters.set(key, formatter)
+  }
+  return formatter
+}
+
 /** Minutes a time zone is ahead of UTC at a given moment (handles daylight saving). */
 function offsetMinutes(timeZone: string | undefined, at: Date) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-  }).formatToParts(at)
+  const parts = getFormatter(timeZone).formatToParts(at)
   const get = (type: string) => Number(parts.find(part => part.type === type)?.value)
   const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'))
   return Math.round((asUtc - Math.floor(at.getTime() / 60000) * 60000) / 60000)

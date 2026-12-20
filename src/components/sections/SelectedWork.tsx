@@ -7,6 +7,13 @@ import { ImageSlot } from '../ui/ImageSlot'
 import { Tags } from '../ui/Tags'
 import { ProjectCard } from './ProjectCard'
 
+function followCursor(event: React.PointerEvent<HTMLElement>) {
+  const card = event.currentTarget
+  const box = card.getBoundingClientRect()
+  card.style.setProperty('--glow-x', `${event.clientX - box.left}px`)
+  card.style.setProperty('--glow-y', `${event.clientY - box.top}px`)
+}
+
 /**
  * "Selected work" on Home, on a black band: one big featured project, two smaller ones
  * and the featured hobby game. Which projects: the first `profile.featuredCount` in projects.ts.
@@ -37,7 +44,7 @@ export function SelectedWork() {
         <ul className="work-grid">
           {rest.map(project => <li key={project.slug}><ProjectCard project={project} /></li>)}
           <li>
-            <article className="project-card project-card-hobby">
+            <article className="project-card project-card-hobby" onPointerMove={followCursor}>
               <ImageSlot src={game.image} folder="hobby" alt={`${game.title} screenshot`} label={sections.placeholders.project} />
               <div className="project-card-body">
                 <Tags items={[sections.projects.hobbyTag, game.genre]} />

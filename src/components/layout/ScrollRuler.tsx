@@ -111,7 +111,7 @@ export function ScrollRuler() {
   // fits without touching one already shown. Labels near the right end sit to the left of their ◆.
   const fits = placeLabels(keys, sizes, active)
 
-  // Find this page's sections and where they sit. Re-measure when the page grows or shrinks.
+  // Find this page's sections and where they sit. Re-measure when lazy routes mount or the page resizes.
   useEffect(() => {
     let frame = 0
     function measure() {
@@ -125,7 +125,10 @@ export function ScrollRuler() {
     const settle = window.setTimeout(queue, 600) // after fonts and images settle
     const observer = new ResizeObserver(queue)
     observer.observe(document.body)
-    return () => { window.clearTimeout(settle); observer.disconnect(); cancelAnimationFrame(frame) }
+    const routeFrame = document.querySelector('main .route-frame') ?? document.querySelector('main')
+    const mutations = routeFrame ? new MutationObserver(queue) : null
+    mutations?.observe(routeFrame!, { childList: true })
+    return () => { window.clearTimeout(settle); observer.disconnect(); mutations?.disconnect(); cancelAnimationFrame(frame) }
   }, [pathname])
 
   // Clicking a keyframe scrolls to exactly where the playhead meets it.

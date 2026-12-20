@@ -20,36 +20,68 @@ export function useSectionReveal(container: React.RefObject<HTMLElement | null>,
   useEffect(() => {
     const root = container.current
     if (!root) return
-    const items = Array.from(root.querySelectorAll<HTMLElement>(SELECTOR))
-      .filter(item => !item.matches('.page')) // a page wrapper reveals through its children
     if (!motionAllowed() || !('IntersectionObserver' in window)) return
 
-    items.forEach(item => item.classList.add('reveal'))
+    const tracked = new Set<HTMLElement>()
     let observer: IntersectionObserver | undefined
+    let batchTimer = 0
+
+    function scan() {
+      const items = root!.querySelectorAll<HTMLElement>(SELECTOR)
+      for (const item of items) {
+        if (item.matches('.page') || tracked.has(item)) continue
+        tracked.add(item)
+        item.classList.add('reveal')
+        observer?.observe(item)
+      }
+    }
 
     function start() {
       let batch = 0
       observer = new IntersectionObserver(entries => {
-        entries.filter(entry => entry.isIntersecting).forEach(entry => {
+        let revealed = false
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
           const item = entry.target as HTMLElement
           item.style.transitionDelay = `${batch++ * STAGGER}ms`
           item.classList.add('is-visible')
           observer!.unobserve(item)
-        })
+          revealed = true
+        }
         // Later scroll reveals start without a queue.
-        window.setTimeout(() => { batch = 0 }, 50)
+        if (revealed) {
+          window.clearTimeout(batchTimer)
+          batchTimer = window.setTimeout(() => { batch = 0 }, 50)
+        }
       }, { rootMargin: '0px 0px -8% 0px' })
-      items.forEach(item => observer!.observe(item))
+      tracked.forEach(item => observer!.observe(item))
     }
+
+    scan()
 
     const loading = document.documentElement.hasAttribute('data-loading')
     if (loading) window.addEventListener(LOADED_EVENT, start, { once: true })
     else start()
 
+    // Lazy routes (and lazy sections inside .page) mount asynchronously after pathname changes.
+    const mutations = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.addedNodes.length === 0) continue
+        const target = record.target
+        if (target === root || (target instanceof Element && target.parentElement === root && target.matches('.page'))) {
+          scan()
+          return
+        }
+      }
+    })
+    mutations.observe(root, { childList: true, subtree: true })
+
     return () => {
+      mutations.disconnect()
       window.removeEventListener(LOADED_EVENT, start)
+      window.clearTimeout(batchTimer)
       observer?.disconnect()
-      items.forEach(item => { item.classList.remove('reveal', 'is-visible'); item.style.transitionDelay = '' })
+      tracked.forEach(item => { item.classList.remove('reveal', 'is-visible'); item.style.transitionDelay = '' })
     }
   }, [container, routeKey])
 }

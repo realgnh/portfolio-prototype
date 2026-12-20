@@ -12,6 +12,19 @@ type Star = {
   glint: boolean
 }
 
+type ActiveStar = {
+  bx: number
+  by: number
+  mxMul: number
+  scrollMul: number
+  size: number
+  glintR: number
+  alpha: number
+  phase: number
+  speed: number
+  glint: boolean
+}
+
 type GalaxyDot = {
   arm: number
   radius: number
@@ -27,9 +40,42 @@ type Meteor = {
   y0: number
   vx: number
   vy: number
+  invMag: number
   started: number
   duration: number
 }
+
+type Sprite = {
+  canvas: HTMLCanvasElement
+  w: number
+  h: number
+  hw: number
+  hh: number
+}
+
+type BackdropSprites = {
+  galaxyCore: Sprite
+  galaxyDisc: Sprite
+  saturn: Sprite | null
+  dwarf: Sprite | null
+  orb: Sprite | null
+  giant: Sprite | null
+  moon: Sprite | null
+  orbitStroke: string
+  // Cached layout values derived from viewport dimensions
+  compact: boolean
+  wide: boolean
+  alphaScale: number
+  leftX: number
+  rightX: number
+  orbitRx: number
+  orbitRy: number
+}
+
+const TAU = Math.PI * 2
+const ORBIT_TILT = -0.22
+const COS_ORBIT_TILT = Math.cos(ORBIT_TILT)
+const SIN_ORBIT_TILT = Math.sin(ORBIT_TILT)
 
 function mulberry32(seed: number) {
   let a = seed >>> 0
@@ -59,7 +105,7 @@ function createStars(count: number, seed: number): Star[] {
       depth: depths[layer],
       size,
       alpha: 0.22 + rand() * 0.62,
-      phase: rand() * Math.PI * 2,
+      phase: rand() * TAU,
       speed: 0.45 + rand() * 1.05,
       warm: rand() > 0.88,
       glint: bright,
@@ -86,18 +132,21 @@ function createGalaxy(count: number, seed: number): GalaxyDot[] {
   })
 }
 
-function drawFourPointGlint(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
-  ctx.save()
-  ctx.strokeStyle = color
-  ctx.lineWidth = 0.8
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(x - radius, y)
-  ctx.lineTo(x + radius, y)
-  ctx.moveTo(x, y - radius)
-  ctx.lineTo(x, y + radius)
-  ctx.stroke()
-  ctx.restore()
+function makeSprite(
+  cssWidth: number,
+  cssHeight: number,
+  dpr: number,
+  draw: (ctx: CanvasRenderingContext2D, cx: number, cy: number) => void,
+): Sprite {
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.ceil(cssWidth * dpr))
+  canvas.height = Math.max(1, Math.ceil(cssHeight * dpr))
+  const sctx = canvas.getContext('2d')
+  if (sctx) {
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    draw(sctx, cssWidth / 2, cssHeight / 2)
+  }
+  return { canvas, w: cssWidth, h: cssHeight, hw: cssWidth / 2, hh: cssHeight / 2 }
 }
 
 function drawRingHalf(
@@ -158,7 +207,7 @@ function drawShadedSphere(
   }
   ctx.fillStyle = halo
   ctx.beginPath()
-  ctx.arc(cx, cy, r * 1.95, 0, Math.PI * 2)
+  ctx.arc(cx, cy, r * 1.95, 0, TAU)
   ctx.fill()
 
   // 3D-shaded sphere surface (upper-left illumination)
@@ -177,7 +226,7 @@ function drawShadedSphere(
 
   ctx.fillStyle = sphere
   ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.arc(cx, cy, r, 0, TAU)
   ctx.fill()
 
   // Delicate star-chart rim in light mode, subtle specular limb in dark mode
@@ -188,6 +237,181 @@ function drawShadedSphere(
   ctx.stroke()
 
   ctx.restore()
+}
+
+function makeSphereSprite(r: number, isDark: boolean, alphaScale: number, dpr: number): Sprite {
+  const half = Math.ceil(r * 1.95 + 2)
+  return makeSprite(half * 2, half * 2, dpr, (sctx, cx, cy) => {
+    drawShadedSphere(sctx, cx, cy, r, isDark, alphaScale)
+  })
+}
+
+function makeRingedPlanetSprite(
+  r: number,
+  rxMul: number,
+  ryMul: number,
+  tilt: number,
+  isDark: boolean,
+  alphaScale: number,
+  dpr: number,
+): Sprite {
+  const rx = r * rxMul
+  const ry = r * ryMul
+  const half = Math.ceil(Math.max(r * 1.95, rx + Math.max(2, rx * 0.08)) + 3)
+  return makeSprite(half * 2, half * 2, dpr, (sctx, cx, cy) => {
+    drawRingHalf(sctx, cx, cy, rx, ry, tilt, Math.PI, TAU, isDark, alphaScale)
+    drawShadedSphere(sctx, cx, cy, r, isDark, alphaScale)
+    drawRingHalf(sctx, cx, cy, rx, ry, tilt, 0, Math.PI, isDark, alphaScale)
+  })
+}
+
+function makeGalaxyCoreSprite(coreRadius: number, isDark: boolean, alphaScale: number): Sprite {
+  // Smooth radial gradient upscales seamlessly via bilinear GPU filtering from a compact 256px canvas.
+  const texSize = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = texSize
+  canvas.height = texSize
+  const sctx = canvas.getContext('2d')
+  if (sctx) {
+    const c = texSize / 2
+    const r = c - 2
+    const coreGlow = sctx.createRadialGradient(c, c, 0, c, c, r)
+    if (isDark) {
+      coreGlow.addColorStop(0, `rgba(228, 236, 252, ${(0.16 * alphaScale).toFixed(3)})`)
+      coreGlow.addColorStop(0.28, `rgba(196, 208, 234, ${(0.065 * alphaScale).toFixed(3)})`)
+      coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    } else {
+      coreGlow.addColorStop(0, `rgba(28, 36, 54, ${(0.045 * alphaScale).toFixed(3)})`)
+      coreGlow.addColorStop(0.32, `rgba(28, 36, 54, ${(0.016 * alphaScale).toFixed(3)})`)
+      coreGlow.addColorStop(1, 'rgba(245, 244, 240, 0)')
+    }
+    sctx.fillStyle = coreGlow
+    sctx.beginPath()
+    sctx.arc(c, c, r, 0, TAU)
+    sctx.fill()
+  }
+  const size = coreRadius * 2
+  return { canvas, w: size, h: size, hw: coreRadius, hh: coreRadius }
+}
+
+function makeGalaxyDiscSprite(
+  galaxy: GalaxyDot[],
+  dotCount: number,
+  galaxyRadius: number,
+  isDark: boolean,
+  alphaScale: number,
+  dpr: number,
+): Sprite {
+  const half = Math.ceil(galaxyRadius * 1.06 + 4)
+  const spriteDpr = Math.min(dpr, 1.5)
+  return makeSprite(half * 2, half * 2, spriteDpr, (sctx, cx, cy) => {
+    const coolColor = isDark ? '#e2eafa' : '#1c2436'
+    const warmColor = isDark ? '#ffc498' : '#b83d0d'
+    const coolMult = isDark ? alphaScale : alphaScale * 0.34
+    const warmMult = isDark ? alphaScale * 0.75 : alphaScale * 0.34
+
+    // Pre-render the un-tilted disc once; each frame composites it with rotate + scale(1, 0.52).
+    // Slight radius lift (~1.25x) preserves dot luminance under the 0.52 vertical foreshortening.
+    for (let pass = 0; pass < 2; pass++) {
+      const drawWarm = pass === 1
+      sctx.fillStyle = drawWarm ? warmColor : coolColor
+      const mult = drawWarm ? warmMult : coolMult
+      for (let i = 0; i < dotCount; i++) {
+        const dot = galaxy[i]
+        if (dot.warm !== drawWarm) continue
+        const theta = (dot.arm * TAU) / 3 + dot.radius * 3.8 + dot.angleOffset
+        const r = Math.max(2, (dot.radius + dot.radialJitter) * galaxyRadius)
+        sctx.globalAlpha = dot.alpha * mult
+        sctx.beginPath()
+        sctx.arc(cx + Math.cos(theta) * r, cy + Math.sin(theta) * r, dot.size * 1.25, 0, TAU)
+        sctx.fill()
+      }
+    }
+    sctx.globalAlpha = 1
+  })
+}
+
+function buildSprites(
+  galaxy: GalaxyDot[],
+  width: number,
+  height: number,
+  dpr: number,
+  isDark: boolean,
+): BackdropSprites {
+  const compact = width < 720
+  const wide = width >= 1240
+  const alphaScale = compact ? 0.72 : 1
+  const minDim = Math.min(width, height)
+  const galaxyRadius = clamp(minDim * 0.48, 185, 440)
+  const dotCount = compact ? 300 : galaxy.length
+
+  const galaxyCore = makeGalaxyCoreSprite(galaxyRadius * 0.72, isDark, alphaScale)
+  const galaxyDisc = makeGalaxyDiscSprite(galaxy, dotCount, galaxyRadius, isDark, alphaScale, dpr)
+
+  const shellWidth = 1152 // --shell: 72rem
+  const gutter = (width - shellWidth) / 2
+  const leftX = clamp(gutter * 0.48, 48, 120)
+  const rightX = width - leftX
+
+  let saturn: Sprite | null = null
+  let dwarf: Sprite | null = null
+  let orb: Sprite | null = null
+  let giant: Sprite | null = null
+  let moon: Sprite | null = null
+  let orbitRx = 0
+  let orbitRy = 0
+
+  if (wide) {
+    const saturnR = clamp(minDim * 0.035, 22, 31)
+    const dwarfR = clamp(minDim * 0.024, 15, 21)
+    const orbR = clamp(minDim * 0.019, 11, 17)
+    const giantR = clamp(minDim * 0.044, 28, 39)
+    const moonR = Math.max(4, giantR * 0.15)
+    orbitRx = giantR * 1.85
+    orbitRy = giantR * 0.54
+
+    saturn = makeRingedPlanetSprite(saturnR, 1.9, 0.52, -0.34, isDark, alphaScale, dpr)
+    dwarf = makeRingedPlanetSprite(dwarfR, 1.85, 0.48, 0.28, isDark, alphaScale * 0.9, dpr)
+    orb = makeSphereSprite(orbR, isDark, alphaScale, dpr)
+    giant = makeSphereSprite(giantR, isDark, alphaScale, dpr)
+    moon = makeSphereSprite(moonR, isDark, alphaScale, dpr)
+  } else if (!compact) {
+    const orbR = clamp(minDim * 0.018, 10, 15)
+    const giantR = clamp(minDim * 0.04, 24, 34)
+    const moonR = Math.max(3.5, giantR * 0.15)
+    orbitRx = giantR * 1.75
+    orbitRy = giantR * 0.52
+
+    orb = makeSphereSprite(orbR, isDark, 0.85, dpr)
+    giant = makeSphereSprite(giantR, isDark, 0.72, dpr)
+    moon = makeSphereSprite(moonR, isDark, 0.72, dpr)
+  }
+
+  const orbitStroke = isDark
+    ? `rgba(220, 228, 245, ${(0.095 * alphaScale).toFixed(3)})`
+    : `rgba(28, 36, 54, ${(0.08 * alphaScale).toFixed(3)})`
+
+  return {
+    galaxyCore,
+    galaxyDisc,
+    saturn,
+    dwarf,
+    orb,
+    giant,
+    moon,
+    orbitStroke,
+    compact,
+    wide,
+    alphaScale,
+    leftX,
+    rightX,
+    orbitRx,
+    orbitRy,
+  }
+}
+
+function drawSprite(ctx: CanvasRenderingContext2D, sprite: Sprite, cx: number, cy: number) {
+  ctx.drawImage(sprite.canvas, cx - sprite.hw, cy - sprite.hh, sprite.w, sprite.h)
 }
 
 /**
@@ -215,6 +439,7 @@ export function CosmicBackdrop() {
     let isDark = document.documentElement.dataset.theme === 'dark'
     let motionOn = document.documentElement.dataset.motion !== 'off'
     let isLoading = document.documentElement.hasAttribute('data-loading')
+    let scrollY = window.scrollY || 0
 
     let targetMx = 0
     let targetMy = 0
@@ -225,175 +450,196 @@ export function CosmicBackdrop() {
     let nextMeteorAt = 4500
     let meteor: Meteor | null = null
 
-    function resize() {
-      width = window.innerWidth
-      height = window.innerHeight
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
+    let sprites: BackdropSprites | null = null
+    let spriteDark = isDark
+    let coolStars: ActiveStar[] = []
+    let warmStars: ActiveStar[] = []
+
+    function rebuildStarLayout() {
+      const starLimit = width < 720 ? 76 : stars.length
+      const cool: ActiveStar[] = []
+      const warm: ActiveStar[] = []
+      for (let i = 0; i < starLimit; i++) {
+        const star = stars[i]
+        const item: ActiveStar = {
+          bx: star.nx * width,
+          by: star.ny * height,
+          mxMul: 14 * star.depth,
+          scrollMul: 0.06 * star.depth,
+          size: star.size,
+          glintR: star.size * 3.1,
+          alpha: star.alpha,
+          phase: star.phase,
+          speed: star.speed,
+          glint: star.glint,
+        }
+        if (star.warm) warm.push(item)
+        else cool.push(item)
+      }
+      coolStars = cool
+      warmStars = warm
+    }
+
+    function rebuildSprites() {
+      if (width <= 0 || height <= 0) return
+      sprites = buildSprites(galaxy, width, height, dpr, isDark)
+      spriteDark = isDark
+    }
+
+    function resize(): boolean {
+      const nextWidth = window.innerWidth
+      const nextHeight = window.innerHeight
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2)
+      if (nextWidth === width && nextHeight === height && nextDpr === dpr && sprites) return false
+      width = nextWidth
+      height = nextHeight
+      dpr = nextDpr
       canvas!.width = Math.round(width * dpr)
       canvas!.height = Math.round(height * dpr)
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
+      rebuildStarLayout()
+      rebuildSprites()
+      return true
     }
 
-    function drawFrame(timeMs: number) {
-      const timeSec = timeMs / 1000
-      const scrollY = window.scrollY || 0
-      const compact = width < 720
-      const alphaScale = compact ? 0.72 : 1
+    function drawStarGroup(
+      group: ActiveStar[],
+      color: string,
+      alphaMult: number,
+      timeSec: number,
+    ) {
+      if (group.length === 0) return
+      ctx!.fillStyle = color
+      ctx!.strokeStyle = color
+      ctx!.lineWidth = 0.8
+      ctx!.lineCap = 'round'
 
-      ctx!.clearRect(0, 0, width, height)
+      for (let i = 0; i < group.length; i++) {
+        const star = group[i]
+        let px = star.bx + smoothMx * star.mxMul
+        if (px < 0) px += width
+        else if (px >= width) px -= width
 
-      // 1. Twinkling parallax starfield
-      const starLimit = compact ? 76 : stars.length
-      for (let i = 0; i < starLimit; i++) {
-        const star = stars[i]
-        const px = ((star.nx * width + smoothMx * 14 * star.depth) % width + width) % width
-        const rawY = star.ny * height - scrollY * 0.06 * star.depth + smoothMy * 14 * star.depth
+        const rawY = star.by - scrollY * star.scrollMul + smoothMy * star.mxMul
         const py = ((rawY % height) + height) % height
         const twinkle = motionOn ? 0.58 + 0.42 * Math.sin(timeSec * star.speed + star.phase) : 0.82
-        const a = star.alpha * twinkle * alphaScale
+        ctx!.globalAlpha = star.alpha * twinkle * alphaMult
 
-        const fill = star.warm
-          ? (isDark ? `rgba(255, 198, 158, ${a.toFixed(3)})` : `rgba(184, 61, 13, ${(a * 0.65).toFixed(3)})`)
-          : (isDark ? `rgba(230, 237, 252, ${a.toFixed(3)})` : `rgba(28, 36, 54, ${(a * 0.36).toFixed(3)})`)
-
-        ctx!.fillStyle = fill
         ctx!.beginPath()
-        ctx!.arc(px, py, star.size, 0, Math.PI * 2)
+        ctx!.arc(px, py, star.size, 0, TAU)
         ctx!.fill()
 
         if (star.glint) {
-          drawFourPointGlint(ctx!, px, py, star.size * 3.1, fill)
+          const r = star.glintR
+          ctx!.beginPath()
+          ctx!.moveTo(px - r, py)
+          ctx!.lineTo(px + r, py)
+          ctx!.moveTo(px, py - r)
+          ctx!.lineTo(px, py + r)
+          ctx!.stroke()
         }
       }
+    }
 
-      // 2. Slow-rotating dotted spiral galaxy behind the center viewport
+    function drawFrame(timeMs: number) {
+      if (!sprites) return
+      const timeSec = timeMs / 1000
+      const { alphaScale, compact, wide } = sprites
+
+      ctx!.clearRect(0, 0, width, height)
+
+      // 1. Twinkling parallax starfield (zero string allocations; batched by color via globalAlpha)
+      drawStarGroup(
+        coolStars,
+        isDark ? '#e6edfc' : '#1c2436',
+        isDark ? alphaScale : alphaScale * 0.36,
+        timeSec,
+      )
+      drawStarGroup(
+        warmStars,
+        isDark ? '#ffc69e' : '#b83d0d',
+        isDark ? alphaScale : alphaScale * 0.65,
+        timeSec,
+      )
+      ctx!.globalAlpha = 1
+
+      // 2. Slow-rotating dotted spiral galaxy behind the center viewport (2 blits instead of 600 arcs + gradient)
       const galaxyX = width * 0.53 + smoothMx * 10
       const galaxyY = height * 0.46 + smoothMy * 10 - clamp(scrollY * 0.025, 0, 60)
-      const galaxyRadius = clamp(Math.min(width, height) * 0.48, 185, 440)
       const galaxyRot = motionOn ? timeSec * 0.018 : 0.42
 
-      // Soft galactic core mist
-      const coreGlow = ctx!.createRadialGradient(galaxyX, galaxyY, 0, galaxyX, galaxyY, galaxyRadius * 0.72)
-      if (isDark) {
-        coreGlow.addColorStop(0, `rgba(228, 236, 252, ${(0.16 * alphaScale).toFixed(3)})`)
-        coreGlow.addColorStop(0.28, `rgba(196, 208, 234, ${(0.065 * alphaScale).toFixed(3)})`)
-        coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)')
-      } else {
-        coreGlow.addColorStop(0, `rgba(28, 36, 54, ${(0.045 * alphaScale).toFixed(3)})`)
-        coreGlow.addColorStop(0.32, `rgba(28, 36, 54, ${(0.016 * alphaScale).toFixed(3)})`)
-        coreGlow.addColorStop(1, 'rgba(245, 244, 240, 0)')
-      }
-      ctx!.fillStyle = coreGlow
-      ctx!.beginPath()
-      ctx!.arc(galaxyX, galaxyY, galaxyRadius * 0.72, 0, Math.PI * 2)
-      ctx!.fill()
+      drawSprite(ctx!, sprites.galaxyCore, galaxyX, galaxyY)
 
       ctx!.save()
       ctx!.translate(galaxyX, galaxyY)
       ctx!.rotate(-0.36)
-      const tiltY = 0.52
-      const dotCount = compact ? 300 : galaxy.length
-      for (let i = 0; i < dotCount; i++) {
-        const dot = galaxy[i]
-        const theta = (dot.arm * (Math.PI * 2)) / 3 + dot.radius * 3.8 + dot.angleOffset + galaxyRot
-        const r = Math.max(2, (dot.radius + dot.radialJitter) * galaxyRadius)
-        const gx = Math.cos(theta) * r
-        const gy = Math.sin(theta) * r * tiltY
-        const a = dot.alpha * alphaScale
-        ctx!.fillStyle = dot.warm
-          ? (isDark ? `rgba(255, 196, 152, ${(a * 0.75).toFixed(3)})` : `rgba(184, 61, 13, ${(a * 0.34).toFixed(3)})`)
-          : (isDark ? `rgba(226, 234, 250, ${a.toFixed(3)})` : `rgba(28, 36, 54, ${(a * 0.34).toFixed(3)})`)
-        ctx!.beginPath()
-        ctx!.arc(gx, gy, dot.size, 0, Math.PI * 2)
-        ctx!.fill()
-      }
+      ctx!.scale(1, 0.52)
+      ctx!.rotate(galaxyRot)
+      drawSprite(ctx!, sprites.galaxyDisc, 0, 0)
       ctx!.restore()
 
-      // 3. 3D-shaded ringed planets and orbiting moon flanking the content column
+      // 3. 3D-shaded ringed planets and orbiting moon flanking the content column (cached offscreen sprites)
       const planetShiftY = clamp(scrollY * 0.035, 0, 75)
-      const shellWidth = 1152 // --shell: 72rem
-      const gutter = (width - shellWidth) / 2
 
-      if (width >= 1240) {
-        // Wide desktop: tuck all four bodies cleanly inside the outer side margins
-        const leftX = clamp(gutter * 0.48, 48, 120)
-        const rightX = width - clamp(gutter * 0.48, 48, 120)
-
+      if (wide) {
         // 3a. Top-left ringed Saturn-like sphere
-        const saturnR = clamp(Math.min(width, height) * 0.035, 22, 31)
-        const saturnX = leftX + smoothMx * 16
-        const saturnY = height * 0.23 + smoothMy * 16 - planetShiftY * 0.65
-        const saturnTilt = -0.34
-        drawRingHalf(ctx!, saturnX, saturnY, saturnR * 1.9, saturnR * 0.52, saturnTilt, Math.PI, Math.PI * 2, isDark, alphaScale)
-        drawShadedSphere(ctx!, saturnX, saturnY, saturnR, isDark, alphaScale)
-        drawRingHalf(ctx!, saturnX, saturnY, saturnR * 1.9, saturnR * 0.52, saturnTilt, 0, Math.PI, isDark, alphaScale)
+        if (sprites.saturn) {
+          drawSprite(ctx!, sprites.saturn, sprites.leftX + smoothMx * 16, height * 0.23 + smoothMy * 16 - planetShiftY * 0.65)
+        }
 
         // 3b. Lower-left dwarf ringed planet
-        const dwarfR = clamp(Math.min(width, height) * 0.024, 15, 21)
-        const dwarfX = leftX * 0.94 + smoothMx * 14
-        const dwarfY = height * 0.78 + smoothMy * 14 - planetShiftY * 0.5
-        const dwarfTilt = 0.28
-        drawRingHalf(ctx!, dwarfX, dwarfY, dwarfR * 1.85, dwarfR * 0.48, dwarfTilt, Math.PI, Math.PI * 2, isDark, alphaScale * 0.9)
-        drawShadedSphere(ctx!, dwarfX, dwarfY, dwarfR, isDark, alphaScale * 0.9)
-        drawRingHalf(ctx!, dwarfX, dwarfY, dwarfR * 1.85, dwarfR * 0.48, dwarfTilt, 0, Math.PI, isDark, alphaScale * 0.9)
+        if (sprites.dwarf) {
+          drawSprite(ctx!, sprites.dwarf, sprites.leftX * 0.94 + smoothMx * 14, height * 0.78 + smoothMy * 14 - planetShiftY * 0.5)
+        }
 
         // 3c. Top-right bright celestial orb
-        const orbR = clamp(Math.min(width, height) * 0.019, 11, 17)
-        const orbX = rightX + smoothMx * 12
-        const orbY = height * 0.19 + smoothMy * 12 - planetShiftY * 0.45
-        drawShadedSphere(ctx!, orbX, orbY, orbR, isDark, alphaScale)
+        if (sprites.orb) {
+          drawSprite(ctx!, sprites.orb, sprites.rightX + smoothMx * 12, height * 0.19 + smoothMy * 12 - planetShiftY * 0.45)
+        }
 
         // 3d. Bottom-right planet + orbiting moon
-        const giantR = clamp(Math.min(width, height) * 0.044, 28, 39)
-        const giantX = rightX - 6 + smoothMx * 20
+        const giantX = sprites.rightX - 6 + smoothMx * 20
         const giantY = height * 0.77 + smoothMy * 20 - planetShiftY * 0.75
-        const orbitRx = giantR * 1.85
-        const orbitRy = giantR * 0.54
-        const orbitTilt = -0.22
         const moonAngle = motionOn ? timeSec * 0.26 : 2.35
         const cosA = Math.cos(moonAngle)
         const sinA = Math.sin(moonAngle)
-        const localX = cosA * orbitRx
-        const localY = sinA * orbitRy
-        const moonX = giantX + localX * Math.cos(orbitTilt) - localY * Math.sin(orbitTilt)
-        const moonY = giantY + localX * Math.sin(orbitTilt) + localY * Math.cos(orbitTilt)
-        const moonR = Math.max(4, giantR * 0.15)
+        const localX = cosA * sprites.orbitRx
+        const localY = sinA * sprites.orbitRy
+        const moonX = giantX + localX * COS_ORBIT_TILT - localY * SIN_ORBIT_TILT
+        const moonY = giantY + localX * SIN_ORBIT_TILT + localY * COS_ORBIT_TILT
 
         ctx!.save()
         ctx!.translate(giantX, giantY)
-        ctx!.rotate(orbitTilt)
+        ctx!.rotate(ORBIT_TILT)
         ctx!.beginPath()
-        ctx!.ellipse(0, 0, orbitRx, orbitRy, 0, 0, Math.PI * 2)
-        ctx!.strokeStyle = isDark
-          ? `rgba(220, 228, 245, ${(0.095 * alphaScale).toFixed(3)})`
-          : `rgba(28, 36, 54, ${(0.08 * alphaScale).toFixed(3)})`
+        ctx!.ellipse(0, 0, sprites.orbitRx, sprites.orbitRy, 0, 0, TAU)
+        ctx!.strokeStyle = sprites.orbitStroke
         ctx!.lineWidth = 1
         ctx!.stroke()
         ctx!.restore()
 
-        if (sinA < 0) drawShadedSphere(ctx!, moonX, moonY, moonR, isDark, alphaScale)
-        drawShadedSphere(ctx!, giantX, giantY, giantR, isDark, alphaScale)
-        if (sinA >= 0) drawShadedSphere(ctx!, moonX, moonY, moonR, isDark, alphaScale)
+        if (sinA < 0 && sprites.moon) drawSprite(ctx!, sprites.moon, moonX, moonY)
+        if (sprites.giant) drawSprite(ctx!, sprites.giant, giantX, giantY)
+        if (sinA >= 0 && sprites.moon) drawSprite(ctx!, sprites.moon, moonX, moonY)
       } else if (!compact) {
         // Tablet / small laptop: keep headlines clear and show only right-corner celestial accents
-        const orbR = clamp(Math.min(width, height) * 0.018, 10, 15)
-        drawShadedSphere(ctx!, width * 0.92 + smoothMx * 10, height * 0.14 + smoothMy * 10 - planetShiftY * 0.4, orbR, isDark, 0.85)
+        if (sprites.orb) {
+          drawSprite(ctx!, sprites.orb, width * 0.92 + smoothMx * 10, height * 0.14 + smoothMy * 10 - planetShiftY * 0.4)
+        }
 
-        const giantR = clamp(Math.min(width, height) * 0.04, 24, 34)
         const giantX = width * 0.91 + smoothMx * 16
         const giantY = height * 0.84 + smoothMy * 16 - planetShiftY * 0.65
-        const orbitRx = giantR * 1.75
-        const orbitRy = giantR * 0.52
-        const orbitTilt = -0.22
         const moonAngle = motionOn ? timeSec * 0.26 : 2.35
-        const localX = Math.cos(moonAngle) * orbitRx
-        const localY = Math.sin(moonAngle) * orbitRy
-        const moonX = giantX + localX * Math.cos(orbitTilt) - localY * Math.sin(orbitTilt)
-        const moonY = giantY + localX * Math.sin(orbitTilt) + localY * Math.cos(orbitTilt)
-        const moonR = Math.max(3.5, giantR * 0.15)
-        if (Math.sin(moonAngle) < 0) drawShadedSphere(ctx!, moonX, moonY, moonR, isDark, 0.72)
-        drawShadedSphere(ctx!, giantX, giantY, giantR, isDark, 0.72)
-        if (Math.sin(moonAngle) >= 0) drawShadedSphere(ctx!, moonX, moonY, moonR, isDark, 0.72)
+        const cosA = Math.cos(moonAngle)
+        const sinA = Math.sin(moonAngle)
+        const localX = cosA * sprites.orbitRx
+        const localY = sinA * sprites.orbitRy
+        const moonX = giantX + localX * COS_ORBIT_TILT - localY * SIN_ORBIT_TILT
+        const moonY = giantY + localX * SIN_ORBIT_TILT + localY * COS_ORBIT_TILT
+
+        if (sinA < 0 && sprites.moon) drawSprite(ctx!, sprites.moon, moonX, moonY)
+        if (sprites.giant) drawSprite(ctx!, sprites.giant, giantX, giantY)
+        if (sinA >= 0 && sprites.moon) drawSprite(ctx!, sprites.moon, moonX, moonY)
       }
 
       // 4. Occasional shooting star (motion on)
@@ -405,11 +651,10 @@ export function CosmicBackdrop() {
           const ease = 1 - Math.pow(1 - progress, 2)
           const headX = meteor.x0 + meteor.vx * ease
           const headY = meteor.y0 + meteor.vy * ease
-          const tailLen = 95 * Math.sin(progress * Math.PI)
-          const mag = Math.hypot(meteor.vx, meteor.vy) || 1
-          const tailX = headX - (meteor.vx / mag) * tailLen
-          const tailY = headY - (meteor.vy / mag) * tailLen
           const fade = Math.sin(progress * Math.PI)
+          const tailLen = 95 * fade
+          const tailX = headX - meteor.vx * meteor.invMag * tailLen
+          const tailY = headY - meteor.vy * meteor.invMag * tailLen
 
           const grad = ctx!.createLinearGradient(tailX, tailY, headX, headY)
           if (isDark) {
@@ -435,7 +680,7 @@ export function CosmicBackdrop() {
             ? `rgba(255, 255, 255, ${(0.95 * fade).toFixed(3)})`
             : `rgba(184, 61, 13, ${(0.75 * fade).toFixed(3)})`
           ctx!.beginPath()
-          ctx!.arc(headX, headY, 1.5, 0, Math.PI * 2)
+          ctx!.arc(headX, headY, 1.5, 0, TAU)
           ctx!.fill()
           ctx!.restore()
         }
@@ -456,11 +701,14 @@ export function CosmicBackdrop() {
         const startX = width * (0.2 + Math.random() * 0.6)
         const startY = height * (0.06 + Math.random() * 0.32)
         const dir = Math.random() > 0.5 ? 1 : -1
+        const vx = dir * (180 + Math.random() * 140)
+        const vy = 95 + Math.random() * 80
         meteor = {
           x0: startX,
           y0: startY,
-          vx: dir * (180 + Math.random() * 140),
-          vy: 95 + Math.random() * 80,
+          vx,
+          vy,
+          invMag: 1 / (Math.hypot(vx, vy) || 1),
           started: simTime,
           duration: 850,
         }
@@ -474,9 +722,15 @@ export function CosmicBackdrop() {
     function syncAndRender() {
       cancelAnimationFrame(frame)
       frame = 0
-      isDark = document.documentElement.dataset.theme === 'dark'
+      const nextDark = document.documentElement.dataset.theme === 'dark'
       motionOn = document.documentElement.dataset.motion !== 'off'
       isLoading = document.documentElement.hasAttribute('data-loading')
+      scrollY = window.scrollY || 0
+
+      if (nextDark !== isDark || !sprites || spriteDark !== nextDark) {
+        isDark = nextDark
+        rebuildSprites()
+      }
 
       if (!motionOn) {
         smoothMx = 0
@@ -485,11 +739,10 @@ export function CosmicBackdrop() {
         drawFrame(simTime)
         return
       }
+      drawFrame(simTime)
       if (!document.hidden && !isLoading) {
         lastTime = performance.now()
         frame = requestAnimationFrame(step)
-      } else {
-        drawFrame(simTime)
       }
     }
 
@@ -499,8 +752,13 @@ export function CosmicBackdrop() {
       targetMy = (event.clientY / Math.max(1, height) - 0.5) * 2
     }
 
+    function onScroll() {
+      scrollY = window.scrollY || 0
+    }
+
     function onResize() {
-      resize()
+      if (!resize()) return
+      scrollY = window.scrollY || 0
       if (!motionOn || isLoading || document.hidden) drawFrame(simTime)
     }
 
@@ -514,6 +772,7 @@ export function CosmicBackdrop() {
     })
 
     window.addEventListener('pointermove', onPointerMove, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onResize, { passive: true })
     document.addEventListener('visibilitychange', syncAndRender)
 
@@ -521,8 +780,10 @@ export function CosmicBackdrop() {
       cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onResize)
       document.removeEventListener('visibilitychange', syncAndRender)
+      sprites = null
     }
   }, [])
 

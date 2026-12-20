@@ -38,7 +38,7 @@ export function HobbyProjects() {
           </div>
         </article>
 
-        <section aria-labelledby="more-games" data-scene={copy.more}>
+        <section className="hobby-more" aria-labelledby="more-games" data-scene={copy.more}>
           <h2 id="more-games" className="section-title">{copy.more}</h2>
           <ul className="game-list">
             {games.map(game => (

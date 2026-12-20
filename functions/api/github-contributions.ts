@@ -23,7 +23,7 @@ export async function onRequestGet({ request }: { request: Request }) {
   try {
     const data = await fetchContributions(login, year)
     const response = Response.json(data, { headers: { 'cache-control': `public, max-age=${ONE_HOUR}` } })
-    await cache?.put(key, response.clone())
+    await cache?.put(key, response.clone()).catch(() => {})
     return response
   } catch {
     return Response.json({ error: 'github-unavailable' }, { status: 502 })

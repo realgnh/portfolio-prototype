@@ -29,4 +29,17 @@ function devGitHubContributions(): Plugin {
   }
 }
 
-export default defineConfig({ plugins: [react(), devGitHubContributions()] })
+const VENDOR_RE = /[/\\]node_modules[/\\](?:react|react-dom|scheduler|react-router(?:-dom)?)[/\\]/
+
+export default defineConfig({
+  plugins: [react(), devGitHubContributions()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (VENDOR_RE.test(id)) return 'vendor'
+        },
+      },
+    },
+  },
+})

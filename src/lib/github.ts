@@ -65,60 +65,70 @@ export function loadContributions(login: string, year?: number): Promise<Contrib
   return contributionCache.get(key)!
 }
 
-export async function loadGitHub(): Promise<GitHubData> {
+let inFlightGitHub: Promise<GitHubData> | null = null
+
+export function loadGitHub(): Promise<GitHubData> {
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as { at: number; id: number; data: GitHubData } | null
-    if (cached && cached.id === profile.github.id && Date.now() - cached.at < CACHE_MS) return cached.data
+    if (cached && cached.id === profile.github.id && Date.now() - cached.at < CACHE_MS) return Promise.resolve(cached.data)
   } catch { /* ignore broken cache */ }
 
-  const user = await get<RawUser>(`https://api.github.com/user/${profile.github.id}`)
-  const login = user.login
-  const since = windowStart()
-  const [repos, events, contributions] = await Promise.all([
-    get<RawRepo[]>(`https://api.github.com/users/${login}/repos?type=owner&sort=pushed&per_page=30`),
-    get<RawEvent[]>(`https://api.github.com/users/${login}/events/public?per_page=100`).catch(() => [] as RawEvent[]),
-    loadContributions(login),
-  ])
-  // Only your own, public repositories (never forks or private ones).
-  const own = repos.filter(repo => !repo.fork && !repo.private && (repo.visibility ?? 'public') === 'public')
+  if (inFlightGitHub) return inFlightGitHub
 
-  // Commits per repository, per month (only commits GitHub links to this account).
-  const recent = own.filter(repo => repo.pushed_at >= since).slice(0, COMMIT_REPOS)
-  const commitLists = await Promise.all(recent.map(repo =>
-    get<RawCommit[]>(`https://api.github.com/repos/${repo.full_name}/commits?author=${login}&since=${since}&per_page=100`).catch(() => [] as RawCommit[])))
+  inFlightGitHub = (async () => {
+    const user = await get<RawUser>(`https://api.github.com/user/${profile.github.id}`)
+    const login = user.login
+    const encodedLogin = encodeURIComponent(login)
+    const now = new Date()
+    const since = windowStart(now)
+    const [repos, events, contributions] = await Promise.all([
+      get<RawRepo[]>(`https://api.github.com/users/${encodedLogin}/repos?type=owner&sort=pushed&per_page=30`),
+      get<RawEvent[]>(`https://api.github.com/users/${encodedLogin}/events/public?per_page=100`).catch(() => [] as RawEvent[]),
+      loadContributions(login),
+    ])
+    // Only your own, public repositories (never forks or private ones).
+    const own = repos.filter(repo => !repo.fork && !repo.private && (repo.visibility ?? 'public') === 'public')
 
-  // Pull requests opened in the window (event payloads no longer include titles, so look them up).
-  const opened = events.filter(event => event.type === 'PullRequestEvent' && event.payload?.action === 'opened' && event.created_at >= since && event.payload.number).slice(0, 3)
-  const pulls = await Promise.all(opened.map(event =>
-    get<RawPull>(`https://api.github.com/repos/${event.repo.name}/pulls/${event.payload!.number}`).then(pull => ({ pull, repo: event.repo.name })).catch(() => null)))
+    // Commits per repository, per month (only commits GitHub links to this account).
+    const recent = own.filter(repo => repo.pushed_at >= since).slice(0, COMMIT_REPOS)
+    const commitLists = await Promise.all(recent.map(repo =>
+      get<RawCommit[]>(`https://api.github.com/repos/${repo.full_name}/commits?author=${encodedLogin}&since=${since}&per_page=100`).catch(() => [] as RawCommit[])))
 
-  const months = [monthOf(new Date().toISOString()), monthOf(since)]
-  const activity: ActivityMonth[] = months.map(month => ({
-    month,
-    contributions: contributions ? contributions.days.filter(day => day.date.startsWith(month)).reduce((sum, day) => sum + day.count, 0) : null,
-    commits: recent.map((repo, index) => ({ repo: repo.full_name, url: `${repo.html_url}/commits?author=${login}`, count: commitLists[index].filter(commit => monthOf(commit.commit.author.date) === month).length }))
-      .filter(item => item.count > 0).sort((a, b) => b.count - a.count),
-    created: own.filter(repo => monthOf(repo.created_at) === month)
-      .map(repo => ({ repo: repo.full_name, url: repo.html_url, language: repo.language, date: repo.created_at })),
-    pullRequests: pulls.filter(item => item && monthOf(item.pull.created_at) === month)
-      .map(item => ({ repo: item!.repo, title: item!.pull.title, url: item!.pull.html_url, merged: Boolean(item!.pull.merged_at), date: item!.pull.created_at })),
-  })).filter(month => month.contributions || month.commits.length || month.created.length || month.pullRequests.length)
+    // Pull requests opened in the window (event payloads no longer include titles, so look them up).
+    const opened = events.filter(event => event.type === 'PullRequestEvent' && event.payload?.action === 'opened' && event.created_at >= since && event.payload.number).slice(0, 3)
+    const pulls = await Promise.all(opened.map(event =>
+      get<RawPull>(`https://api.github.com/repos/${event.repo.name}/pulls/${event.payload!.number}`).then(pull => ({ pull, repo: event.repo.name })).catch(() => null)))
 
-  const languageCounts = new Map<string, number>()
-  for (const repo of own) if (repo.language) languageCounts.set(repo.language, (languageCounts.get(repo.language) ?? 0) + 1)
+    const months = [monthOf(now.toISOString()), monthOf(since)]
+    const activity: ActivityMonth[] = months.map(month => ({
+      month,
+      contributions: contributions ? contributions.days.filter(day => day.date.startsWith(month)).reduce((sum, day) => sum + day.count, 0) : null,
+      commits: recent.map((repo, index) => ({ repo: repo.full_name, url: `${repo.html_url}/commits?author=${encodedLogin}`, count: commitLists[index].filter(commit => monthOf(commit.commit.author.date) === month).length }))
+        .filter(item => item.count > 0).sort((a, b) => b.count - a.count),
+      created: own.filter(repo => monthOf(repo.created_at) === month)
+        .map(repo => ({ repo: repo.full_name, url: repo.html_url, language: repo.language, date: repo.created_at })),
+      pullRequests: pulls.filter(item => item && monthOf(item.pull.created_at) === month)
+        .map(item => ({ repo: item!.repo, title: item!.pull.title, url: item!.pull.html_url, merged: Boolean(item!.pull.merged_at), date: item!.pull.created_at })),
+    })).filter(month => month.contributions || month.commits.length || month.created.length || month.pullRequests.length)
 
-  const data: GitHubData = {
-    login, name: user.name, avatar: user.avatar_url, url: user.html_url, publicRepos: user.public_repos, followers: user.followers,
-    joinedYear: user.created_at ? new Date(user.created_at).getUTCFullYear() : new Date().getUTCFullYear(),
-    repos: own.slice(0, profile.github.repoCount).map(repo => ({
-      name: repo.name, description: repo.description, language: repo.language, stars: repo.stargazers_count, url: repo.html_url, pushedAt: repo.pushed_at, createdAt: repo.created_at,
-    })),
-    languages: [...languageCounts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 5),
-    contributions,
-    activity,
-  }
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), id: profile.github.id, data })) } catch { /* ignore */ }
-  return data
+    const languageCounts = new Map<string, number>()
+    for (const repo of own) if (repo.language) languageCounts.set(repo.language, (languageCounts.get(repo.language) ?? 0) + 1)
+
+    const data: GitHubData = {
+      login, name: user.name, avatar: user.avatar_url, url: user.html_url, publicRepos: user.public_repos, followers: user.followers,
+      joinedYear: user.created_at ? new Date(user.created_at).getUTCFullYear() : now.getUTCFullYear(),
+      repos: own.slice(0, profile.github.repoCount).map(repo => ({
+        name: repo.name, description: repo.description, language: repo.language, stars: repo.stargazers_count, url: repo.html_url, pushedAt: repo.pushed_at, createdAt: repo.created_at,
+      })),
+      languages: [...languageCounts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 5),
+      contributions,
+      activity,
+    }
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), id: profile.github.id, data })) } catch { /* ignore */ }
+    return data
+  })().finally(() => { inFlightGitHub = null })
+
+  return inFlightGitHub
 }
 
 /** "3 days ago" style text. */
@@ -133,10 +143,12 @@ export function timeAgo(iso: string, now = Date.now()) {
   return months < 12 ? `${months} mo ago` : `${Math.round(months / 12)} yr ago`
 }
 
+const monthLabelFormatter = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
 /** 'YYYY-MM' → 'November 2026'. */
 export function monthLabel(month: string) {
   const [year, number] = month.split('-').map(Number)
-  return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return monthLabelFormatter.format(new Date(Date.UTC(year, number - 1, 1)))
 }
 
 /** Common GitHub language colours for the little dots. */

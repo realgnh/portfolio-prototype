@@ -35,7 +35,6 @@ export function motionAllowed() {
   return getMotion() === 'on'
 }
 
-/** Switches theme with a circular reveal from `origin` (e.g. the toggle button) when animations are on. */
 let activeTransition: ViewTransition | null = null
 /** The theme we're switching to while a transition runs (so quick repeat presses toggle correctly). */
 let pendingTheme: Theme | null = null

@@ -2,7 +2,7 @@
  * Listens for the easter-egg triggers defined in src/content/easterEggs.ts.
  * Typing inside inputs (e.g. Quick search) never counts.
  */
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { easterEgg } from '../content/easterEggs'
 
 const BRICK_KEY = 'portfolio-brick'
@@ -25,24 +25,32 @@ function isTyping(target: EventTarget | null) {
 }
 
 export function useEasterEggTriggers(onTrigger: () => void) {
+  const triggerRef = useRef(onTrigger)
+  triggerRef.current = onTrigger
+
   useEffect(() => {
     const word = easterEgg.secretWord.toLowerCase()
     const code = easterEgg.arrowCode
+    const codeKey = code.join()
     let typed = ''
     let arrows: string[] = []
     let clicks = 0
     let clickTimer = 0
 
+    function fire() {
+      triggerRef.current()
+    }
+
     function onKey(event: KeyboardEvent) {
       if (isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return
       if (event.key.startsWith('Arrow')) {
         arrows = [...arrows, event.key].slice(-code.length)
-        if (arrows.join() === code.join()) { arrows = []; onTrigger() }
+        if (arrows.join() === codeKey) { arrows = []; fire() }
         return
       }
       if (event.key.length !== 1) return
       typed = (typed + event.key.toLowerCase()).slice(-word.length)
-      if (word && typed === word) { typed = ''; onTrigger() }
+      if (word && typed === word) { typed = ''; fire() }
     }
 
     function onClick(event: MouseEvent) {
@@ -50,17 +58,17 @@ export function useEasterEggTriggers(onTrigger: () => void) {
       clicks += 1
       window.clearTimeout(clickTimer)
       clickTimer = window.setTimeout(() => { clicks = 0 }, 1500)
-      if (clicks >= easterEgg.logoClicks) { clicks = 0; onTrigger() }
+      if (clicks >= easterEgg.logoClicks) { clicks = 0; fire() }
     }
 
     window.addEventListener('keydown', onKey)
     window.addEventListener('click', onClick)
-    window.addEventListener(EASTER_EGG_EVENT, onTrigger)
+    window.addEventListener(EASTER_EGG_EVENT, fire)
     return () => {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('click', onClick)
-      window.removeEventListener(EASTER_EGG_EVENT, onTrigger)
+      window.removeEventListener(EASTER_EGG_EVENT, fire)
       window.clearTimeout(clickTimer)
     }
-  }, [onTrigger])
+  }, [])
 }

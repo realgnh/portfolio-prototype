@@ -37,7 +37,7 @@ export function getMoonPhase(date: Date = new Date()): MoonPhaseInfo {
 
 /**
  * Builds an SVG path for the illuminated portion of a lunar disc centered at `(cx, cy)` with radius `r`.
- * Returns `null` for New Moon (draw only the dim disc) and `'full'` for Full Moon (draw a full circle).
+ * Returns `{ kind: 'none' }` for New Moon (draw only the dim disc) and `{ kind: 'full' }` for Full Moon (draw a full circle).
  */
 export function moonLitShape(phase: number, r = 6, cx = 8, cy = 8): { kind: 'none' | 'full' } | { kind: 'path'; d: string } {
   const cos = Math.cos(phase * 2 * Math.PI)

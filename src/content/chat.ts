@@ -7,7 +7,7 @@ export const chat = {
   suggestions: [
     'What has Abdalla built?',
     'What experience does Abdalla have?',
-    'What was Abdalla’s longest internship?',
+    'What’s Abdalla’s longest role?',
     'What’s Abdalla’s most impactful project?',
     'Is Abdalla open to internships?',
     'What’s Abdalla’s tech stack?',

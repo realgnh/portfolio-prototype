@@ -17,7 +17,17 @@ function list(items: string[]) {
 }
 
 export function longestRole() {
-  return [...experience].sort((a, b) => monthsBetween(b.start, b.end) - monthsBetween(a.start, a.end))[0]
+  const today = new Date()
+  let best = experience[0]
+  let bestMonths = best ? monthsBetween(best.start, best.end, today) : -1
+  for (let i = 1; i < experience.length; i++) {
+    const months = monthsBetween(experience[i].start, experience[i].end, today)
+    if (months > bestMonths) {
+      best = experience[i]
+      bestMonths = months
+    }
+  }
+  return best
 }
 
 export function mostImpactfulProject() {

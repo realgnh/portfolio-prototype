@@ -21,16 +21,18 @@ import './styles/features.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, Navigate, RouterProvider, useLocation, useParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
-import { Contact } from './pages/Contact'
-import { Experience } from './pages/Experience'
-import { HobbyProjects } from './pages/HobbyProjects'
+import {
+  LazyContact,
+  LazyExperience,
+  LazyHobbyProjects,
+  LazyNotFound,
+  LazyProjectDetail,
+  LazyProjects,
+  LazyResume,
+} from './lib/routes'
 import { Home } from './pages/Home'
-import { NotFound } from './pages/NotFound'
-import { ProjectDetail } from './pages/ProjectDetail'
-import { Projects } from './pages/Projects'
-import { Resume } from './pages/Resume'
 
 /** Keeps old /projects and /projects/:slug links working (the page is now /work). */
 function LegacyProjectsRedirect() {
@@ -41,26 +43,23 @@ function LegacyProjectsRedirect() {
 }
 
 // ROUTES: add a page by creating it in src/pages and adding a line here (and in content/navigation.ts).
-const router = createBrowserRouter([
-  {
-    element: <Layout />,
-    children: [
-      { index: true, element: <Home /> },
-      { path: 'work', element: <Projects /> },
-      { path: 'work/:slug', element: <ProjectDetail /> },
-      { path: 'hobby-projects', element: <HobbyProjects /> },
-      { path: 'experience', element: <Experience /> },
-      { path: 'resume', element: <Resume /> },
-      { path: 'contact', element: <Contact /> },
-      { path: 'projects/:slug?', element: <LegacyProjectsRedirect /> },
-      { path: 'about', element: <Navigate to="/" replace /> },
-      { path: '*', element: <NotFound /> },
-    ],
-  },
-])
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="work" element={<LazyProjects />} />
+          <Route path="work/:slug" element={<LazyProjectDetail />} />
+          <Route path="hobby-projects" element={<LazyHobbyProjects />} />
+          <Route path="experience" element={<LazyExperience />} />
+          <Route path="resume" element={<LazyResume />} />
+          <Route path="contact" element={<LazyContact />} />
+          <Route path="projects/:slug?" element={<LegacyProjectsRedirect />} />
+          <Route path="about" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<LazyNotFound />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   </StrictMode>,
 )

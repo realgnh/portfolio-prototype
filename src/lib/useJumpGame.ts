@@ -40,7 +40,9 @@ export function useJumpGame(options: {
   const [playing, setPlaying] = useState(false)
   const [over, setOver] = useState(false)
   const [jumping, setJumping] = useState(false)
-  const state = useRef({ jumpUntil: 0, nextBlock: 0, blocks: [] as Block[], score: 0, over: false, playing: false })
+  const bestRef = useRef(best)
+  bestRef.current = best
+  const state = useRef({ jumpUntil: 0, nextBlock: 0, blocks: [] as Block[], score: 0, over: false, playing: false, jumpFrame: 0 })
 
   const clearBlocks = useCallback(() => {
     for (const block of state.current.blocks) block.node.remove()
@@ -64,8 +66,9 @@ export function useJumpGame(options: {
     }
     if (now < game.jumpUntil) return
     game.jumpUntil = now + JUMP_MS
+    cancelAnimationFrame(game.jumpFrame)
     setJumping(false)
-    requestAnimationFrame(() => setJumping(true)) // restart the CSS leap
+    game.jumpFrame = requestAnimationFrame(() => setJumping(true)) // restart the CSS leap
   }, [clearBlocks])
 
   // Space / ↑ / W to jump.
@@ -82,9 +85,9 @@ export function useJumpGame(options: {
     return () => window.removeEventListener('keydown', onKey)
   }, [active, jump])
 
-  // Game loop: spawn, move and check blocks.
+  // Game loop: spawn, move and check blocks (halts cleanly while game is over).
   useEffect(() => {
-    if (!active || !playing) return
+    if (!active || !playing || over) return
     let frame = 0
     let last = performance.now()
     function tick(now: number) {
@@ -92,7 +95,7 @@ export function useJumpGame(options: {
       const width = track.current?.clientWidth ?? 0
       const dt = Math.min(now - last, 50)
       last = now
-      if (!game.over && width && lane.current) {
+      if (!document.hidden && !game.over && width && lane.current) {
         if (now >= game.nextBlock) {
           const node = document.createElement('span')
           node.className = 'jump-block'
@@ -119,7 +122,8 @@ export function useJumpGame(options: {
             block.done = true
             game.score += 1
             setScore(game.score)
-            if (game.score > readBest()) {
+            if (game.score > bestRef.current) {
+              bestRef.current = game.score
               try { localStorage.setItem(BEST_KEY, String(game.score)) } catch { /* ignore */ }
               setBest(game.score)
             }
@@ -131,13 +135,16 @@ export function useJumpGame(options: {
           return false
         })
       }
-      frame = requestAnimationFrame(tick)
+      if (!game.over) frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [active, playing, mode, track, lane, cubeAt])
+  }, [active, playing, over, mode, track, lane, cubeAt])
 
-  useEffect(() => () => clearBlocks(), [clearBlocks])
+  useEffect(() => () => {
+    cancelAnimationFrame(state.current.jumpFrame)
+    clearBlocks()
+  }, [clearBlocks])
 
   return { score, best, playing, over, jumping, jump, animated: motionAllowed() }
 }

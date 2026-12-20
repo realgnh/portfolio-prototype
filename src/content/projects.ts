@@ -4,7 +4,7 @@ import type { Area } from './skills'
  * PROJECTS — one object per project, shown in this order everywhere.
  *
  * - `slug`: the URL, e.g. /work/clearpath-onboarding. Keep it unique and lowercase.
- * - `area`: picks the pastel colour (see `skillAreas` in skills.ts).
+ * - `area`: category used to filter projects on /work (see `skillAreas` in skills.ts).
  * - `image`: a screenshot file name in public/images/projects/, e.g. 'clearpath.png'.
  *   Leave it undefined to show a placeholder tile.
  * - `video`: a short looping clip in public/videos/projects/, e.g. 'clearpath.mp4' (MP4/WebM,
@@ -12,7 +12,7 @@ import type { Area } from './skills'
  * - `tools`: skill names from skills.ts that this project used.
  * - `featured`: the first `featuredCount` projects (in profile.ts) appear on Home.
  *
- * PLACEHOLDERS: every project, date, role and number below is fictional.
+ * PLACEHOLDERS: every project, date, role, and number below is fictional.
  */
 export type Project = {
   slug: string
@@ -55,11 +55,11 @@ export const projects: Project[] = [
       byDoing: 'replacing seven setup screens with three essential steps',
     },
     caseStudy: {
-      problem: 'New accounts faced seven setup screens before they could try the product. Most could not tell which choices mattered or whether they could change them later.',
+      problem: 'New users faced seven setup screens before they could try the product. Most could not tell which choices mattered or whether they could change them later.',
       actions: [
         'Mapped the first session and interviewed people who left during setup.',
         'Moved optional configuration out of signup and tested a three-step prototype.',
-        'Defined completion and time-to-first-value measures with the team before release.',
+        'Defined completion and time-to-first-value metrics with the team before release.',
       ],
       outcome: 'In the fictional release, signup completion increased by 36% and time to first value fell by 20%.',
     },
@@ -123,7 +123,7 @@ export const projects: Project[] = [
         'Validated labels with a tree test and surfaced useful details on result cards.',
         'Compared first-search success against the existing library.',
       ],
-      outcome: 'In the fictional usability study, first-search success rose 28% and repeat searches fell 31%.',
+      outcome: 'In the fictional usability study, first-search success rose by 28% and repeat searches fell by 31%.',
     },
     faq: [
       { question: 'Did this need AI-powered search?', answer: 'No. The main issue was inconsistent labels. A controlled vocabulary and keyword search made a useful baseline.' },
@@ -148,7 +148,7 @@ export const projects: Project[] = [
       byDoing: 'showing a named owner and next action for every pending request',
     },
     caseStudy: {
-      problem: 'Requests moved between support and operations in messages, leaving the next action and its owner unclear.',
+      problem: 'Requests passed between support and operations in chat threads, leaving the next action and its owner unclear.',
       actions: [
         'Collected examples of stalled handoffs and identified common gaps.',
         'Prototyped a dedicated next-action field with an explicit owner.',
@@ -179,7 +179,7 @@ export const projects: Project[] = [
       byDoing: 'cataloging and documenting reusable interface patterns',
     },
     caseStudy: {
-      problem: 'Several teams maintained slightly different versions of the same screens, making prototypes slow and product behavior inconsistent.',
+      problem: 'Several teams maintained slightly different versions of the same screens, making prototyping slow and product behavior inconsistent.',
       actions: [
         'Audited recurring screens and prioritized patterns by usage.',
         'Documented the default, error, and empty states for the first set of components.',

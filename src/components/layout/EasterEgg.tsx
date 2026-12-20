@@ -4,7 +4,7 @@ import { unlockBrickMode, useEasterEggTriggers } from '../../lib/easterEgg'
 import { useToast } from '../../lib/toast'
 
 /**
- * The easter egg: a blocky character drops in at the bottom-right, waves and says hi,
+ * The easter egg: a blocky character drops in at the bottom-left, waves and says hi,
  * then hops away. Triggers and text: src/content/easterEggs.ts. Styles: layout.css.
  */
 export function EasterEgg() {

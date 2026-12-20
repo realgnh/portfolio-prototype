@@ -8,6 +8,7 @@
  */
 import type { NavigateFunction } from 'react-router-dom'
 import { motionAllowed } from './preferences'
+import { preloadRoute } from './routes'
 
 /** When the slate fully covers the screen (ms after it starts). Keep in sync with `slate-wipe` in layout.css. */
 export const SLATE_COVER_MS = 240
@@ -24,6 +25,7 @@ export function onSceneRequest(handler: Request) {
 export function sceneNavigate(to: string, navigate: NavigateFunction) {
   const target = new URL(to, window.location.href)
   const samePage = target.pathname === window.location.pathname
+  if (!samePage) preloadRoute(target.pathname)
   if (!request || !motionAllowed() || samePage) navigate(to)
   else request(to)
 }

@@ -1,7 +1,6 @@
 import { Timeline } from '../components/sections/Timeline'
 import { Metadata } from '../components/ui/Metadata'
 import { pages } from '../content/navigation'
-import { sections } from '../content/sections'
 
 /** /experience — roles, projects and milestones on one timeline. Data: src/lib/timeline.ts. */
 export function Experience() {

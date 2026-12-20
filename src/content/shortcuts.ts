@@ -1,6 +1,6 @@
 /**
  * KEYBOARD SHORTCUTS — press ? on the site to see this list.
- * `keys` is a sequence: ['g', 'p'] means press G, then P (within a second).
+ * `keys` is a sequence: ['g', 'w'] means press G, then W (within a second).
  * Avoid single letters from the easter-egg word in easterEggs.ts ("roblox").
  */
 export type ShortcutAction =

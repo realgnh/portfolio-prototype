@@ -7,7 +7,7 @@ export const profile = {
   firstName: 'Abdalla',
   initials: 'AK',
 
-  /** Small chip above your name. Set to '' to hide it. */
+  /** Plain-text status line below the hero buttons. Set to '' to hide it. */
   status: 'Open to internships · Summer 20XX',
 
   /** The line under your name in the opening section. */
@@ -15,12 +15,12 @@ export const profile = {
   /** Plain-text roles shown above your name, separated by slashes. */
   roles: ['CS @ GIU', 'Software & AI', 'Roblox developer', 'Animator'],
 
-  intro: 'I study Computer Science at GIU and build software, applied-AI tools and Roblox games. I like work I can measure.',
+  intro: 'I study Computer Science at GIU and build software, applied AI tools, and Roblox games. I like shipping things people actually use.',
 
-  /** The "About" section on Home: one bold line, one short paragraph and a few quick facts. */
+  /** The "About" section on Home: one bold line, one short paragraph, and a few quick facts. */
   about: {
     statement: 'I like building things I can measure.',
-    paragraph: 'CS student at GIU, heading toward Software / AI Engineering. I care about results you can see: a faster workflow, a clearer interface, a model I can explain. Off the clock I make Roblox games in Luau, which taught me to ship and listen to players, and I animate as a separate craft.',
+    paragraph: 'CS student at GIU working toward software and AI engineering. I care about results you can see: a faster workflow, a clearer interface, a model I can explain. Off the clock I build Roblox games in Luau, which taught me to ship and listen to players, and I animate as a separate craft.',
     facts: [
       { label: 'Based in', value: 'Cairo' },
       { label: 'Studying', value: 'Computer Science' },
@@ -65,5 +65,5 @@ export const profile = {
   /** How many projects appear in Selected work on Home (the first N in projects.ts; the first is the big one). */
   featuredCount: 3,
 
-  footerNote: 'Prototype · All names, links and outcomes are placeholders.',
+  footerNote: 'Prototype · Sample projects, roles, and metrics are placeholders.',
 }

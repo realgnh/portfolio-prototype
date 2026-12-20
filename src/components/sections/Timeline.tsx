@@ -60,7 +60,7 @@ export function Timeline() {
               <p className="timeline-meta">
                 <span className="timeline-kind">{kindLabel[entry.kind]}</span>
                 <span>{entry.when}</span>
-                {entry.kind === 'role' && entry.length && <span className="muted">· {entry.length}</span>}
+                {entry.kind === 'role' && entry.length && <span className="timeline-length muted">{entry.length}</span>}
               </p>
               <h3>{entry.kind === 'project' ? <Link to={`/work/${entry.slug}`}>{entry.title} <span aria-hidden="true">↗</span></Link> : entry.title}</h3>
               {'subtitle' in entry && <p className="muted">{entry.subtitle}</p>}
